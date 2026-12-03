@@ -1,122 +1,38 @@
-<@row>
-	<@columns>
-		<@tform name='create_category' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp'>	
-			<@box>
-				<@boxHeader title='#i18n{module.mydashboard.favorites.create_category.title}' />
-				<@boxBody>
-					<@messages errors=errors />
-					<@input type='hidden' id='id' name='id' />
-					<@formGroup labelFor='name' labelKey='#i18n{module.mydashboard.favorites.create_category.labelName}' helpKey='#i18n{module.mydashboard.favorites.create_category.labelName.help}' mandatory=true>
-						<@input type='text' name='name' value='${category.name!""}' />					
-					</@formGroup>
-					<@formGroup labelFor='code' labelKey='#i18n{module.mydashboard.favorites.create_category.labelCode}' helpKey='#i18n{module.mydashboard.favorites.create_category.labelCode.help}' mandatory=true>
-						<@input type='text' name='code' value='${category.code!""}' />
-					</@formGroup>
-					<@formGroup labelFor='default' labelKey='#i18n{module.mydashboard.favorites.create_category.labelIsDefault}' helpKey='#i18n{module.mydashboard.favorites.create_category.labelIsDefault.help}'>
-						<@checkBox id='default' name='default' value='true' />
-					</@formGroup>
-				</@boxBody>
-			</@box>				
-			<@box>
-				<@boxBody>					
-					<@div class="row mb-4">
-						<@div class="col-6">
-							<h4>#i18n{module.mydashboard.favorites.modify_category.labelBindDemandTypeTitle}</h4>
-							<@div class="row mt-3">
-								<@div class="col-8">
-									<@alert color='info'>#i18n{module.mydashboard.favorites.modify_category.association.demand_types.information_msg}</@alert>
-								</@div>
-							</@div>	
-							<@div class="group-demand-type"/>			
-							<@div class="row mt-4">
-								<@div class="col-8">
-									<@input type='hidden' name="idCategory" value='${(category.id)!}' />
-									<@select name="selectDemandType" items=demandTypesWithoutCat default_value='' />
-								</@div>
-								<@div class="col-2">
-									<@button class="btn btn-primary " id="addDemandType">#i18n{module.mydashboard.favorites.modify_category.labelBindButton}</@button>
-								</@div>
-							</@div>
-						</@div>
-						<@div class="col-6">
-							<h4>#i18n{module.mydashboard.favorites.modify_category.labelBindFavorisTitle}</h4>
-							<@div class="row mt-3">
-								<@div class="col-8">
-									<@alert color='info'>#i18n{module.mydashboard.favorites.modify_category.association.favorites.information_msg}</@alert>
-								</@div>
-							</@div>
-							<@div class="group-favorite"/>
-							<@div class="row mt-4">
-								<@div class="col-8">
-									<@input type='hidden' name="idCategory" value='${(category.id)!}' />
-									<@select name="selectFavorite" id="selectFavorite" items=favoritesWithoutCat default_value='' />
-								</@div>
-								<@div class="col-2">
-									<@button class="btn btn-primary" id="addFavorite">#i18n{module.mydashboard.favorites.modify_category.labelBindButton}</@button>
-								</@div>
-							</@div>
-						</@div>
-					</@div>
-					<@actionButtons button1Name='action_createCategory' button2Name='view_manageCategories' />
-				</@boxBody>
-			</@box>
+<@pageContainer>
+	<@pageColumn>
+		<@pageHeader title='#i18n{module.mydashboard.favorites.create_category.title}'>
+			<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp' title='#i18n{portal.util.labelBack}' buttonIcon='arrow-left' color='light' />
+		</@pageHeader>
+		<@messages errors=errors![] />
+		<@tform type='horizontal' name='create_category' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp' boxed=true>
+			<@formGroup labelFor='name' labelKey='#i18n{module.mydashboard.favorites.create_category.labelName}' helpKey='#i18n{module.mydashboard.favorites.create_category.labelName.help}' mandatory=true>
+				<@input type='text' id='name' name='name' value='${(category.name)!}' maxlength=255 mandatory=true />
+			</@formGroup>
+			<@formGroup labelFor='code' labelKey='#i18n{module.mydashboard.favorites.create_category.labelCode}' helpKey='#i18n{module.mydashboard.favorites.create_category.labelCode.help}' mandatory=true>
+				<@input type='text' id='code' name='code' value='${(category.code)!}' maxlength=55 mandatory=true />
+			</@formGroup>
+			<@formGroup helpKey='#i18n{module.mydashboard.favorites.create_category.labelIsDefault.help}'>
+				<@checkBox orientation='switch' id='default' name='default' value='true' labelKey='#i18n{module.mydashboard.favorites.create_category.labelIsDefault}' checked=(category.default)!false />
+			</@formGroup>
+			<@formGroup labelKey='#i18n{module.mydashboard.favorites.create_category.labelBindDemandTypeTitle}' helpKey='#i18n{module.mydashboard.favorites.create_category.association.demand_types.information_msg}'>
+				<#if demandTypesWithoutCat?has_content>
+					<#list demandTypesWithoutCat as demandType>
+						<@checkBox orientation='switch' id='idDemandType_${demandType?index}' name='idDemandType' value='${demandType.code}' labelKey=demandType.name />
+					</#list>
+				<#else>
+					<@p class='text-muted'>#i18n{module.mydashboard.favorites.create_category.noDemandTypeWithoutCategory}</@p>
+				</#if>
+			</@formGroup>
+			<@formGroup labelKey='#i18n{module.mydashboard.favorites.create_category.labelBindFavorisTitle}' helpKey='#i18n{module.mydashboard.favorites.create_category.association.favorites.information_msg}'>
+				<#if favoritesWithoutCat?has_content>
+					<#list favoritesWithoutCat as favorite>
+						<@checkBox orientation='switch' id='idFavorite_${favorite?index}' name='idFavorite' value='${favorite.code}' labelKey=favorite.name />
+					</#list>
+				<#else>
+					<@p class='text-muted'>#i18n{module.mydashboard.favorites.create_category.noFavoriteWithoutCategory}</@p>
+				</#if>
+			</@formGroup>
+			<@actionButtons button1Name='action_createCategory' url2='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp' />
 		</@tform>
-	</@columns>
-</@row>
-<script>
-$(function(){
-	
-	//Associate favorite
-	$('#addFavorite').click(function(){
-		var value = $('#selectFavorite').val();
-		var title = $('#selectFavorite').find("option:selected").attr("title");
-		$('.group-favorite').prepend(getFavoriteInput(value,title));
-	});
-	
-	//Remove favorite association
-	$('body').on('click','.delete-favorite', function(){
-		var id = $(this).attr("id");
-		$('.favorite-' + id ).remove();
-	});
-	
-	//Get template favorite
-	function getFavoriteInput(id,label ){
-		return `<@div class="row mt-2 favorite-` + id + `">`
-		+ `<@div class="col-8">`
-		+ `<@input type='hidden' name="idFavorite" value='` + id + `'/>`
-		+ `<@input type='text' name="favorite" value='` + label + `' params='disabled' />`
-		+ `</@div>`
-		+ `<@div class="col-2">`
-		+ `<@button class="delete-favorite" id='` + id + `' title="#i18n{portal.util.labelDelete}" buttonIcon="trash" hideTitle=["all"] color="btn btn-danger" />`
-		+ `</@div>`
-		+ `</@div>`;
-	}
-	
-	//Associate demand type
-	$('#addDemandType').click(function(){
-		var value = $('#selectDemandType').val();
-		var title = $('#selectDemandType').find("option:selected").attr("title");
-		$('.group-demand-type').prepend(getDemandTypeInput(value,title));
-	});
-	
-	//Remove demand type association
-	$('body').on('click','.delete-demand-type', function(){
-		var id = $(this).attr("id");
-		$('.demand-type-' + id ).remove();
-	});
-	
-	//Get template demand type
-	function getDemandTypeInput(id,label ){
-		return `<@div class="row mt-2 demand-type-` + id + `">`
-		+ `<@div class="col-8">`
-		+ `<@input type='hidden' name="idDemandType" value='` + id + `'/>`
-		+ `<@input type='text' name="demandType" value='` + label + `' params='disabled' />`
-		+ `</@div>`
-		+ `<@div class="col-2">`
-		+ `<@button class="delete-demand-type" id='` + id + `' title="#i18n{portal.util.labelDelete}" buttonIcon="trash" hideTitle=["all"] color="btn btn-danger" />`
-		+ `</@div>`
-		+ `</@div>`;
-	}
-});
-
-</script>
+	</@pageColumn>
+</@pageContainer>

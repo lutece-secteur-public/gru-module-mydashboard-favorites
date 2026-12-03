@@ -38,23 +38,13 @@ import fr.paris.lutece.plugins.subscribe.service.ISubscriptionProviderService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import java.util.Locale;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
+@ApplicationScoped
 public class CategoriesSubscriptionProviderService implements ISubscriptionProviderService {
     
     private static final String CATEGORIES_PROVIDER_NAME = "FAVORITE_CATEGORIES_PROVIDER";
     
-    private static CategoriesSubscriptionProviderService _instance = null;
-    
-    /**
-    * Get the instance of this service singleton
-    * @return the singleton of this service
-    */
-    public static CategoriesSubscriptionProviderService getInstance(  ){
-        if ( _instance == null ){
-            _instance = new CategoriesSubscriptionProviderService(  );
-            return _instance;
-        }
-        else return _instance;
-    }
     
     
     @Override

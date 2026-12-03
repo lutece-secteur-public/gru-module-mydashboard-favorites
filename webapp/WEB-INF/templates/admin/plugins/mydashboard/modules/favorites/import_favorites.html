@@ -1,40 +1,37 @@
-<@row>
-	<@columns>
-		<@box>
-			<@boxHeader title='#i18n{module.mydashboard.favorites.import_favorites.title}' />
-			<@boxBody>    
-				<@messages infos=infos />
-				<@tform method='post' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp'>
-					<#list import_favorites?keys as provider>
-						<@alert color='info'>${provider}</@alert>
-						<#assign listFavoriteForProvider = import_favorites[provider] />
-						<@table>
+<@pageContainer>
+	<@pageColumn>
+		<@pageHeader title='#i18n{module.mydashboard.favorites.import_favorites.title}'>
+			<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp' title='#i18n{portal.util.labelBack}' buttonIcon='arrow-left' color='light' />
+		</@pageHeader>
+		<@messages infos=infos![] />
+		<#if import_favorites?has_content>
+			<@tform action='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp' boxed=true>
+				<#list import_favorites?keys as provider>
+					<@alert color='info' title=provider />
+					<@table>
+						<@tr>
+							<@th>#i18n{module.mydashboard.favorites.import_favorites.label}</@th>
+							<@th>#i18n{module.mydashboard.favorites.import_favorites.url}</@th>
+							<@th>#i18n{module.mydashboard.favorites.import_favorites.actionImport}</@th>
+						</@tr>
+						<@tableHeadBodySeparator />
+						<#list import_favorites[provider] as favorite>
 							<@tr>
-								<@th>#i18n{module.mydashboard.favorites.import_favorites.label}</@th>
-								<@th>#i18n{module.mydashboard.favorites.import_favorites.url}</@th>
-								<@th>#i18n{module.mydashboard.favorites.import_favorites.actionImport}</@th>
+								<@td>${favorite.label}</@td>
+								<@td>${favorite.url}</@td>
+								<@td>
+									<@checkBox orientation='switch' name='import_favorites' id='import_favorites_${provider?index}_${favorite?index}' value='${favorite.providerName}_${favorite.label}' title='#i18n{module.mydashboard.favorites.import_favorites.actionImport}' />
+								</@td>
 							</@tr>
-							<@tableHeadBodySeparator />
-							<#list listFavoriteForProvider as favorite >
-								<@tr>
-									<@td>
-										<@formLabel labelFor='import_favorites'+favorite?index>${favorite.label}</@formLabel>
-									</@td>
-									<@td>
-										${favorite.url}
-									</@td>
-									<@td>
-										<@checkBox name='import_favorites' id='import_favorites'+favorite?index value='${favorite.providerName}_${favorite.label}' />
-									</@td>
-								</@tr>
-							</#list>
-						</@table>
-					</#list>
-					<@formGroup rows=2>
-						<@button type='submit' name='action_importFavorites' buttonIcon='download' title='#i18n{module.mydashboard.favorites.import_favorites.importFavorites}' />
-					</@formGroup>
-				</@tform>
-			</@boxBody>
-		</@box>
-	</@columns>
-</@row>
+						</#list>
+					</@table>
+				</#list>
+				<@button type='submit' name='action_importFavorites' buttonIcon='download' color='primary' title='#i18n{module.mydashboard.favorites.import_favorites.importFavorites}' />
+			</@tform>
+		<#else>
+			<@card>
+				<@empty title='#i18n{module.mydashboard.favorites.import_favorites.noData}' iconName='download-off' />
+			</@card>
+		</#if>
+	</@pageColumn>
+</@pageContainer>

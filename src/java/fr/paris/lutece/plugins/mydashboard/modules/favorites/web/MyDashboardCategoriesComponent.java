@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.Category;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.CategoryHome;
@@ -60,20 +60,43 @@ import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 import fr.paris.lutece.util.html.HtmlTemplate;
+import fr.paris.lutece.portal.service.security.ISecurityTokenService;
+import jakarta.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
 
+@ApplicationScoped
+@Named( MyDashboardCategoriesComponent.DASHBOARD_COMPONENT_ID )
 public class MyDashboardCategoriesComponent extends MyDashboardComponent
 {
+    @Inject
+    private ISecurityTokenService _securityTokenService;
+
+    @Inject
+    private SubscriptionService _subscriptionService;
+
+    @Inject
+    private FavoriteService _favoriteService;
+
+    @Inject
+    private CategoriesSubscriptionProviderService _categoriesSubscriptionProvider;
+
     /**
      * 
      */
     private static final long serialVersionUID = 1L;
     
-    private static final String DASHBOARD_COMPONENT_ID = "mydashboard.myDashboardComponentFavoriteCategories";
+    /** The component id and CDI name, kept from the v7 Spring context */
+    public static final String DASHBOARD_COMPONENT_ID = "mydashboard.myDashboardComponentFavoriteCategories";
     private static final String MESSAGE_DASHBOARD_COMPONENT_DESCRIPTION = "module.mydashboard.favorites.categories.component.description";
     private static final String TEMPLATE_DASHBOARD_COMPONENT = "skin/plugins/mydashboard/modules/favorites/categories_component.html";
     
     private static final String MARK_CATEGORIES_CHECKED_LIST = "categories_checked_list";
     private static final String MARK_CATEGORIES_LIST = "categories_list";
+    /** Mark of the security token of the first call of the action add_category */
+    public static final String MARK_TOKEN_ADD_CATEGORY = "token_add_category";
+    /** Mark of the security token of the first call of the action delete_category */
+    public static final String MARK_TOKEN_DELETE_CATEGORY = "token_delete_category";
     private static final String MARK_REDIRECT_URL = "redirect_url";
 
     @Override
@@ -91,16 +114,16 @@ public class MyDashboardCategoriesComponent extends MyDashboardComponent
     @Override
     public String getDashboardData( HttpServletRequest request )
     {
-        Map<String, Object> model = new HashMap<String, Object>(  );
+        Map<String, Object> model = new HashMap<>(  );
         
         LuteceUser user = SecurityService.getInstance( ).getRegisteredUser( request );
         //research by filter on user guid and for favorites provider
         SubscriptionFilter sFilter = new SubscriptionFilter( );
         sFilter.setIdSubscriber( user.getName( ) );
-        sFilter.setSubscriptionProvider( CategoriesSubscriptionProviderService.getInstance( ).getProviderName( ) );
-        List<Subscription> listCategories = SubscriptionService.getInstance( ).findByFilter( sFilter );
+        sFilter.setSubscriptionProvider( _categoriesSubscriptionProvider.getProviderName( ) );
+        List<Subscription> listCategories = _subscriptionService.findByFilter( sFilter );
         //get favorite categories about those subscriptions
-        List<Category> listCategoriesSuscribed = new ArrayList<Category>( );
+        List<Category> listCategoriesSuscribed = new ArrayList<>( );
         for ( Subscription sub : listCategories )
         {
             try
@@ -114,12 +137,14 @@ public class MyDashboardCategoriesComponent extends MyDashboardComponent
             }
             catch ( NumberFormatException e )
             {
-                AppLogService.error( "Error with category id format for category with id: " + sub.getIdSubscribedResource( ), e );
+                AppLogService.error( "Error with category id format for category with id: {}", sub.getIdSubscribedResource( ), e );
             }
         }
 
         model.put( MARK_CATEGORIES_CHECKED_LIST, listCategoriesSuscribed );
-        model.put( MARK_CATEGORIES_LIST , FavoriteService.getInstance( ).findAllCategories( ) );
+        model.put( MARK_CATEGORIES_LIST , _favoriteService.findAllCategories( ) );
+        model.put( MARK_TOKEN_ADD_CATEGORY, _securityTokenService.getToken( request, CategoriesXPage.ACTION_ADD_CATEGORY ) );
+        model.put( MARK_TOKEN_DELETE_CATEGORY, _securityTokenService.getToken( request, CategoriesXPage.ACTION_DELETE_CATEGORY ) );
         model.put( MARK_REDIRECT_URL, EncodingService.encodeUrl( UrlUtil.getFullUrl( request ) ) );
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_DASHBOARD_COMPONENT, LocaleService.getDefault( ), model );

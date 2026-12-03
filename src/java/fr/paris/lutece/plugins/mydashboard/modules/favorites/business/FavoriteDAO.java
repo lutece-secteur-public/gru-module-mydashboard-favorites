@@ -38,13 +38,16 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.sql.DAOUtil;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * This class provides Data Access methods for Favorite objects
  */
-public final class FavoriteDAO implements IFavoriteDAO
+@ApplicationScoped
+public class FavoriteDAO implements IFavoriteDAO
 {
     // Constants
     private static final String SQL_QUERY_NEW_PK = "SELECT max( id_favorite ) FROM mydashboard_favorites_favorite";
@@ -78,7 +81,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 nKey = daoUtil.getInt( 1 ) + 1;
             }
 
-            daoUtil.free();
             return nKey;
         }
     }
@@ -106,7 +108,6 @@ public final class FavoriteDAO implements IFavoriteDAO
             daoUtil.setString( nIndex++, favorite.getCategoryCode( ) );
             
             daoUtil.executeUpdate( );
-            daoUtil.free( );
         }
     }
 
@@ -139,7 +140,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 favorite.setCategoryCode( daoUtil.getString( nIndex++ ) );
             }
 
-            daoUtil.free( );
             return favorite;
         }
     }
@@ -154,7 +154,6 @@ public final class FavoriteDAO implements IFavoriteDAO
         {
             daoUtil.setInt( 1 , nKey );
             daoUtil.executeUpdate( );
-            daoUtil.free( );
         }
     }
 
@@ -181,7 +180,6 @@ public final class FavoriteDAO implements IFavoriteDAO
             
             daoUtil.setInt( nIndex , favorite.getId( ) );
             daoUtil.executeUpdate( );
-            daoUtil.free( );
         }
     }
 
@@ -215,7 +213,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 favoriteList.add( favorite );
             }
 
-            daoUtil.free( );
         }
         return favoriteList;
     }
@@ -236,7 +233,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 favoriteList.add( daoUtil.getInt( 1 ) );
             }
 
-            daoUtil.free( );
         }
         return favoriteList;
     }
@@ -257,7 +253,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 favoriteList.addItem( daoUtil.getInt( 1 ) , daoUtil.getString( 2 ) );
             }
 
-            daoUtil.free( );
         }
         return favoriteList;
     }
@@ -293,7 +288,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 listFavorites.add( favorite );
             }
 
-            daoUtil.free( );
             return listFavorites;
         } 
     }
@@ -328,7 +322,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 listFavorites.add( favorite );
             }
 
-            daoUtil.free( );
             return listFavorites;
         } 
     }
@@ -350,7 +343,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 nCountFavoritesRemoteIdProvider = daoUtil.getInt( 1 );
             }
 
-            daoUtil.free(  );
         }
         return nCountFavoritesRemoteIdProvider;
     }
@@ -384,7 +376,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 listFavorites.add( favorite );
             }
 
-            daoUtil.free( );
             return listFavorites;
         } 
     }
@@ -419,7 +410,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 listFavorites.add( favorite );
             }
 
-            daoUtil.free( );
             return listFavorites;
         } 
     }
@@ -451,7 +441,6 @@ public final class FavoriteDAO implements IFavoriteDAO
                 listFavorites.add( favorite );
             }
 
-            daoUtil.free( );
             return listFavorites;
         } 
     }

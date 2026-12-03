@@ -38,27 +38,17 @@ import fr.paris.lutece.plugins.subscribe.service.ISubscriptionProviderService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import java.util.Locale;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
 /**
  *
  * @author closea
  */
+@ApplicationScoped
 public class FavoritesSubscriptionProviderService implements ISubscriptionProviderService {
     
     private static final String FAVORITES_PROVIDER_NAME = "FAVORITES_PROVIDER";
     
-    private static FavoritesSubscriptionProviderService _instance = null;
-    
-    /**
-    * Get the instance of this service singleton
-    * @return the singleton of this service
-    */
-    public static FavoritesSubscriptionProviderService getInstance(  ){
-        if ( _instance == null ){
-            _instance = new FavoritesSubscriptionProviderService(  );
-            return _instance;
-        }
-        else return _instance;
-    }
     
     
     @Override

@@ -38,7 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.service.FavoritesSubscriptionProviderService;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.Favorite;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.util.UrlUtil;
@@ -54,10 +54,29 @@ import fr.paris.lutece.portal.service.html.EncodingService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import java.util.ArrayList;
+import fr.paris.lutece.portal.service.security.ISecurityTokenService;
+import jakarta.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
 
+@ApplicationScoped
+@Named( MyDashboardFavoritesComponent.DASHBOARD_COMPONENT_ID )
 public class MyDashboardFavoritesComponent extends MyDashboardComponent
 {
-    private static final String DASHBOARD_COMPONENT_ID = "mydashboard.myDashboardComponentFavorite";
+    @Inject
+    private ISecurityTokenService _securityTokenService;
+
+    @Inject
+    private SubscriptionService _subscriptionService;
+
+    @Inject
+    private FavoriteService _favoriteService;
+
+    @Inject
+    private FavoritesSubscriptionProviderService _favoritesSubscriptionProvider;
+
+    /** The component id and CDI name, kept from the v7 Spring context */
+    public static final String DASHBOARD_COMPONENT_ID = "mydashboard.myDashboardComponentFavorite";
     private static final String MESSAGE_DASHBOARD_COMPONENT_DESCRIPTION = "module.mydashboard.favorites.component.description";
     private static final String TEMPLATE_DASHBOARD_COMPONENT = "skin/plugins/mydashboard/modules/favorites/favorites_component.html";
     
@@ -66,6 +85,12 @@ public class MyDashboardFavoritesComponent extends MyDashboardComponent
     //Markers
     private static final String MARK_FAVORITES_CHECKED_LIST = "favorites_checked_list";
     private static final String MARK_FAVORITES_LIST = "favorites_list";
+    /** Mark of the security token of the first call of the action add_favorite */
+    public static final String MARK_TOKEN_ADD_FAVORITE = "token_add_favorite";
+    /** Mark of the security token of the first call of the action delete_favorite */
+    public static final String MARK_TOKEN_DELETE_FAVORITE = "token_delete_favorite";
+    /** Mark of the security token of the first call of the action set_order */
+    public static final String MARK_TOKEN_SET_ORDER = "token_set_order";
     private static final String MARK_REDIRECT_URL = "redirect_url";
     
     private static final String PARAMETER_ALL = "all";
@@ -74,27 +99,27 @@ public class MyDashboardFavoritesComponent extends MyDashboardComponent
     @Override
     public String getDashboardData( HttpServletRequest request )  
     {
-        Map<String, Object> model = new HashMap<String, Object>(  );
+        Map<String, Object> model = new HashMap<>(  );
         
         LuteceUser user = SecurityService.getInstance( ).getRegisteredUser( request );
         //research by filter on user guid and for favorites provider
         SubscriptionFilter sFilter = new SubscriptionFilter( );
         sFilter.setIdSubscriber( user.getName( ) );
-        sFilter.setSubscriptionProvider( FavoritesSubscriptionProviderService.getInstance( ).getProviderName( ) );
-        List<Subscription> listFavoritesSubscription = SubscriptionService.getInstance( ).findByFilter( sFilter );  
+        sFilter.setSubscriptionProvider( _favoritesSubscriptionProvider.getProviderName( ) );
+        List<Subscription> listFavoritesSubscription = _subscriptionService.findByFilter( sFilter );  
         //get favorites about those subscriptions
-        List<Favorite> listFavoritesSuscribed = new ArrayList<Favorite>( );
+        List<Favorite> listFavoritesSuscribed = new ArrayList<>( );
         String strCategoryCode = request.getParameter( PARAMETER_CATEGORY_CODE );
-        List<Favorite> favoritesList = new ArrayList<Favorite>( );
+        List<Favorite> favoritesList = new ArrayList<>( );
         if ( strCategoryCode != null )
         {
             if ( PARAMETER_ALL.equals( strCategoryCode ) )
             {
-                favoritesList = FavoriteService.getInstance( ).findAllActivatedFavorites( );
+                favoritesList = _favoriteService.findAllActivatedFavorites( );
             }
             else
             {
-                favoritesList = FavoriteService.getInstance( ).findAllActivatedFavoritesByCode( strCategoryCode );
+                favoritesList = _favoriteService.findAllActivatedFavoritesByCode( strCategoryCode );
             }
         }
         for ( Subscription sub : listFavoritesSubscription )
@@ -111,6 +136,9 @@ public class MyDashboardFavoritesComponent extends MyDashboardComponent
 
         model.put( MARK_FAVORITES_CHECKED_LIST, listFavoritesSuscribed );
         model.put( MARK_FAVORITES_LIST , favoritesList );
+        model.put( MARK_TOKEN_ADD_FAVORITE, _securityTokenService.getToken( request, FavoritesXPage.ACTION_ADD_FAVORITE ) );
+        model.put( MARK_TOKEN_DELETE_FAVORITE, _securityTokenService.getToken( request, FavoritesXPage.ACTION_DELETE_FAVORITE ) );
+        model.put( MARK_TOKEN_SET_ORDER, _securityTokenService.getToken( request, FavoritesXPage.ACTION_SET_ORDER_FAVORITE ) );
         model.put( MARK_REDIRECT_URL, EncodingService.encodeUrl( UrlUtil.getFullUrl( request ) ) );
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_DASHBOARD_COMPONENT, LocaleService.getDefault( ), model );

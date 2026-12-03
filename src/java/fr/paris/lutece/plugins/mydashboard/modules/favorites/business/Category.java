@@ -35,12 +35,19 @@ package fr.paris.lutece.plugins.mydashboard.modules.favorites.business;
 
 import java.io.Serializable;
 
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
+
 public class Category implements Serializable
 {
     private static final long serialVersionUID = 1L;
     
     private int _nId;
+    @NotEmpty( message = "#i18n{module.mydashboard.favorites.validation.category.Name.notEmpty}" )
+    @Size( max = 255, message = "#i18n{module.mydashboard.favorites.validation.category.Name.size}" )
     private String _strName;
+    @NotEmpty( message = "#i18n{module.mydashboard.favorites.validation.category.Code.notEmpty}" )
+    @Size( max = 55, message = "#i18n{module.mydashboard.favorites.validation.category.Code.size}" )
     private String _strCode;
     private boolean _isDefault;
     

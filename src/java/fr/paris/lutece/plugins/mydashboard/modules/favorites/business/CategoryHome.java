@@ -35,7 +35,7 @@
 
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
+import jakarta.enterprise.inject.spi.CDI;
 import java.util.List;
 
 /**
@@ -44,7 +44,7 @@ import java.util.List;
 public final class CategoryHome
 {
     // Static variable pointed at the DAO instance
-    private static ICategoryDAO _dao = SpringContextService.getBean( "categories.categoryDAO" );
+    private static ICategoryDAO _dao = CDI.current( ).select( ICategoryDAO.class ).get( );
     private static Plugin _plugin = PluginService.getPlugin( "favorites" );
 
     /**

@@ -1,49 +1,41 @@
-<@row>
-	<@columns>
-		<@box>
-			<@boxHeader title='#i18n{module.mydashboard.favorites.manage_categories.title}'>
-				<@tform name='manage_categories' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp'>
-					<@button type='submit' name='view_createCategory' buttonIcon='plus-circle' title='#i18n{module.mydashboard.favorites.manage_categories.buttonAdd}' hideTitle=['xs','sm'] size='sm' />
-				</@tform>
-			</@boxHeader>
-			<@boxBody>    
-				<@messages infos=infos />
-				<@messages errors=errors />
-				<@paginationAdmin paginator=paginator combo=1 />
-				<@table>
-					<@tr>
-						<@input type='hidden' id='id' name='id' />
-						<@th>#i18n{module.mydashboard.favorites.manage_categories.columnName}</@th>
-						<@th>#i18n{module.mydashboard.favorites.manage_categories.columnCode}</@th>
-						<@th>#i18n{module.mydashboard.favorites.manage_categories.columnIsDefault}</@th>
-						<@th>#i18n{portal.util.labelActions}</@th>
-					</@tr>
-					<@tableHeadBodySeparator />
-					<#list category_list as category >
-						<@tr>
-							<@input type='hidden' id='id' name='id' />
-							<@td md=5>
-								${category.name}
-							</@td>
-							<@td md=2>
-								${category.code}
-							</@td>
-							<@td md=4>
-								<#if category.default>
-									<@tag color='success' title='#i18n{module.mydashboard.favorites.manage_categories.default}' tagIcon='check' />
-								<#else>
-									<@tag color='danger' title='#i18n{module.mydashboard.favorites.manage_categories.not_default}' tagIcon='times' />
-								</#if>
-							</@td>
-							<@td md=2>
-								<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp?view=modifyCategory&id=${category.id}' title='#i18n{portal.util.labelModify}' buttonIcon='edit' size='sm' hideTitle=['all'] />
-								<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp?action=confirmRemoveCategory&id=${category.id}' title='#i18n{portal.util.labelDelete}' buttonIcon='trash' color='danger' size='sm' hideTitle=['all'] />
-							</@td>
-						</@tr>
-					</#list>
-				</@table>
-			<@paginationAdmin paginator=paginator />
-			</@boxBody>
-		</@box>
-	</@columns>
-</@row>
+<@pageContainer>
+	<@pageColumn>
+		<@pageHeader title='#i18n{module.mydashboard.favorites.manage_categories.title}'>
+			<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp?view=createCategory' buttonIcon='plus' color='primary' title='#i18n{module.mydashboard.favorites.manage_categories.buttonAdd}' hideTitle=['xs','sm'] />
+		</@pageHeader>
+		<@messages infos=infos![] errors=errors![] warnings=warnings![] />
+		<#if category_list?has_content>
+			<@manageFeature>
+				<#list category_list as category>
+				<@manageFeatureItem>
+					<@manageFeatureItemColumn auto=true flex=false>
+						<@p class='fw-bold fs-3'>#i18n{module.mydashboard.favorites.manage_categories.columnName}</@p>
+						<strong>${category.name}</strong>
+					</@manageFeatureItemColumn>
+					<@manageFeatureItemColumn auto=true flex=false valign='top'>
+						<@p class='fw-bold fs-3'>#i18n{module.mydashboard.favorites.manage_categories.columnCode}</@p>
+						${category.code}
+					</@manageFeatureItemColumn>
+					<@manageFeatureItemColumn auto=true flex=false valign='top'>
+						<@p class='fw-bold fs-3'>#i18n{module.mydashboard.favorites.manage_categories.columnIsDefault}</@p>
+						<#if category.default>
+							<@tag color='success' title='#i18n{module.mydashboard.favorites.manage_categories.default}' tagIcon='check' />
+						<#else>
+							<@tag color='danger' title='#i18n{module.mydashboard.favorites.manage_categories.not_default}' tagIcon='x' />
+						</#if>
+					</@manageFeatureItemColumn>
+					<@manageFeatureItemColumn align='end'>
+						<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp?view=modifyCategory&id=${category.id}' title='#i18n{portal.util.labelModify}' buttonIcon='edit' color='primary' class='me-1' hideTitle=['all'] />
+						<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp?view=confirmRemoveCategory&id=${category.id}' title='#i18n{portal.util.labelDelete}' buttonIcon='trash' color='danger' hideTitle=['all'] />
+					</@manageFeatureItemColumn>
+				</@manageFeatureItem>
+				</#list>
+			</@manageFeature>
+			<@paginationAdmin paginator=paginator combo=1 />
+		<#else>
+			<@card>
+				<@empty title='#i18n{module.mydashboard.favorites.manage_categories.noData}' iconName='category' actionTitle='#i18n{module.mydashboard.favorites.manage_categories.buttonAdd}' actionUrl='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp?view=createCategory' />
+			</@card>
+		</#if>
+	</@pageColumn>
+</@pageContainer>

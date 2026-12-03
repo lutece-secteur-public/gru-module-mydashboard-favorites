@@ -1,103 +1,79 @@
-<@row>
-	<@columns>
-		<@box>
-			<@boxHeader title='#i18n{module.mydashboard.favorites.modify_category.title}' />
-			<@boxBody>
-				<@messages infos=infos />
-				<@messages errors=errors />
-				<@tform method='post' name='modify_category' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp'>
-					<@messages errors=errors />
-					<@input type='hidden' id='id' name='id' value='${category.id}' />
-					<@formGroup labelFor='name' labelKey='#i18n{module.mydashboard.favorites.modify_category.labelName}' helpKey='#i18n{module.mydashboard.favorites.modify_category.labelName.help}' mandatory=true>
-						<@input type='text' name='name' value='${category.name!""}' />
-					</@formGroup>
-					<@formGroup labelFor='code' labelKey='#i18n{module.mydashboard.favorites.modify_category.labelCode}' helpKey='#i18n{module.mydashboard.favorites.modify_category.labelCode.help}' mandatory=true>
-						<@input type='text' name='code' value='${category.code!""}' />
-					</@formGroup>
-					<@formGroup labelFor='default' labelKey='#i18n{module.mydashboard.favorites.modify_category.labelIsDefault}' helpKey='#i18n{module.mydashboard.favorites.modify_category.labelIsDefault.help}'>
-						<@checkBox id='default' name='default' value='true' checked=category.default />
-					</@formGroup>
-					<@actionButtons button1Name='action_modifyCategory' button2Name='view_manageCategories' />
-				</@tform>
-			</@boxBody>
-		</@box>				
-		<@box>
-			<@boxBody>					
-				<@div class="row">
-					<#if demandTypesWithoutCat?has_content>
-					<@div class="col-6">
-						<@formGroup labelFor='name' labelKey='#i18n{module.mydashboard.favorites.modify_category.labelBindDemandTypeTitle}'>						
-							<@div class="row">
-								<@div class="col-8">
-									<@alert color='info'>#i18n{module.mydashboard.favorites.modify_category.association.demand_types.information_msg}</@alert>
-								</@div>
-							</@div>	
-							<#if demandTypesAssociated?has_content>						
-							<#list demandTypesAssociated as demandType>
-							<@tform method='post' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp'>							
-								<@div class="row mt-2">
-									<@div class="col-8">
-										<@input type='hidden' name="idDemandType" value='${(demandType.code)!}' />
-										<@input type='text' name="demandType" value='${(demandType.name)!}' tabIndex='0' params='disabled' />
-									</@div>
-									<@div class="col-2">
-										<@button type="submit" name="action_confirmRemoveAssociatedDemandType"  class="delete-demandType" id="${(demandType.code)!}" title='#i18n{portal.util.labelDelete}' buttonIcon='trash' hideTitle=['all'] color='btn btn-danger' />
-									</@div>
-								</@div>
+<@pageContainer>
+	<@pageColumn>
+		<@pageHeader title='#i18n{module.mydashboard.favorites.modify_category.title}'>
+			<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp' title='#i18n{portal.util.labelBack}' buttonIcon='arrow-left' color='light' />
+		</@pageHeader>
+		<@messages infos=infos![] errors=errors![] warnings=warnings![] />
+		<@tform type='horizontal' name='modify_category' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp' boxed=true>
+			<@input type='hidden' name='id' value='${category.id}' />
+			<@formGroup labelFor='name' labelKey='#i18n{module.mydashboard.favorites.modify_category.labelName}' helpKey='#i18n{module.mydashboard.favorites.modify_category.labelName.help}' mandatory=true>
+				<@input type='text' id='name' name='name' value='${(category.name)!}' maxlength=255 mandatory=true />
+			</@formGroup>
+			<@formGroup labelFor='code' labelKey='#i18n{module.mydashboard.favorites.modify_category.labelCode}' helpKey='#i18n{module.mydashboard.favorites.modify_category.labelCode.help}' mandatory=true>
+				<@input type='text' id='code' name='code' value='${(category.code)!}' maxlength=55 mandatory=true />
+			</@formGroup>
+			<@formGroup helpKey='#i18n{module.mydashboard.favorites.modify_category.labelIsDefault.help}'>
+				<@checkBox orientation='switch' id='default' name='default' value='true' labelKey='#i18n{module.mydashboard.favorites.modify_category.labelIsDefault}' checked=category.default />
+			</@formGroup>
+			<@actionButtons button1Name='action_modifyCategory' url2='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp' />
+		</@tform>
+		<@row>
+			<@columns md=6>
+				<@box>
+					<@boxHeader title='#i18n{module.mydashboard.favorites.modify_category.labelBindDemandTypeTitle}' />
+					<@boxBody>
+						<@alert color='info' title='#i18n{module.mydashboard.favorites.modify_category.association.demand_types.information_msg}' />
+						<#if demandTypesAssociated?has_content>
+							<@manageFeature>
+								<#list demandTypesAssociated as demandType>
+								<@manageFeatureItem>
+									<@manageFeatureItemColumn auto=true flex=false>${(demandType.name)!}</@manageFeatureItemColumn>
+									<@manageFeatureItemColumn align='end'>
+										<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp?view=confirmRemoveAssociatedDemandType&idDemandType=${(demandType.code)!}' title='#i18n{portal.util.labelDelete}' buttonIcon='trash' color='danger' hideTitle=['all'] />
+									</@manageFeatureItemColumn>
+								</@manageFeatureItem>
+								</#list>
+							</@manageFeature>
+						<#else>
+							<@empty title='#i18n{module.mydashboard.favorites.modify_category.noDemandType}' iconName='inbox-off' />
+						</#if>
+						<#if demandTypesWithoutCat?has_content>
+							<@tform type='inline' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp'>
+								<@select name='idDemandType' items=demandTypesWithoutCat default_value='' title='#i18n{module.mydashboard.favorites.modify_category.labelBindDemandTypeTitle}' />
+								<@button type='submit' name='action_associateDemandTypeCategory' buttonIcon='link' color='primary' title='#i18n{module.mydashboard.favorites.modify_category.labelBindButton}' />
 							</@tform>
-							</#list>
-							</#if>
-							<@tform method='post' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp'>							
-							<@div class="row mt-4">
-								<@div class="col-8">
-									<@input type='hidden' name="idCategory" value='${(category.id)!}' />
-									<@select name="idDemandType" items=demandTypesWithoutCat default_value='' />
-								</@div>
-								<@div class="col-2">
-									<@button type="submit" name="action_associateDemandTypeCategory" class="btn btn-primary " id="addDemandType">#i18n{module.mydashboard.favorites.modify_category.labelBindButton}</@button>
-								</@div>
-							</@div>
+						</#if>
+					</@boxBody>
+				</@box>
+			</@columns>
+			<@columns md=6>
+				<@box>
+					<@boxHeader title='#i18n{module.mydashboard.favorites.modify_category.labelBindFavorisTitle}' />
+					<@boxBody>
+						<@alert color='info' title='#i18n{module.mydashboard.favorites.modify_category.association.favorites.information_msg}' />
+						<#if favoritesAssociated?has_content>
+							<@manageFeature>
+								<#list favoritesAssociated as favorite>
+								<@manageFeatureItem>
+									<@manageFeatureItemColumn auto=true flex=false>${(favorite.label)!}</@manageFeatureItemColumn>
+									<@manageFeatureItemColumn align='end'>
+										<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp?view=confirmRemoveAssociatedFavorite&idFavorite=${favorite.id}' title='#i18n{portal.util.labelDelete}' buttonIcon='trash' color='danger' hideTitle=['all'] />
+									</@manageFeatureItemColumn>
+								</@manageFeatureItem>
+								</#list>
+							</@manageFeature>
+						<#else>
+							<@empty title='#i18n{module.mydashboard.favorites.modify_category.noFavorite}' iconName='star-off' />
+						</#if>
+						<#if favoritesWithoutCat?has_content>
+							<@tform type='inline' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp'>
+								<@select name='idFavorite' items=favoritesWithoutCat default_value='' title='#i18n{module.mydashboard.favorites.modify_category.labelBindFavorisTitle}' />
+								<@button type='submit' name='action_associateFavoriteCategory' buttonIcon='link' color='primary' title='#i18n{module.mydashboard.favorites.modify_category.labelBindButton}' />
 							</@tform>
-						</@formGroup>
-					</@div>
-					</#if>
-					<@div class="col-6">
-						<@formGroup labelFor='name' labelKey='#i18n{module.mydashboard.favorites.modify_category.labelBindFavorisTitle}'>						
-							<@div class="row">
-								<@div class="col-8">
-									<@alert color='info'>#i18n{module.mydashboard.favorites.modify_category.association.favorites.information_msg}</@alert>
-								</@div>
-							</@div>							
-							<#if favoritesAssociated?has_content>
-							<#list favoritesAssociated as favorite>
-							<@tform method='post' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp'>							
-								<@div class="row mt-2">
-									<@div class="col-8">
-										<@input type='hidden' name="idFavorite" value='${(favorite.id)!}' />
-										<@input type='text' name="favorite" value='${(favorite.label)!}' tabIndex='0' params='disabled' />
-									</@div>
-									<@div class="col-2">
-										<@button type="submit" name="action_confirmRemoveAssociatedFavorite"  class="delete-favorite" id="${(favorite.id)!}" title='#i18n{portal.util.labelDelete}' buttonIcon='trash' hideTitle=['all'] color='btn btn-danger' />
-									</@div>
-								</@div>
-							</@tform>
-							</#list>
-							</#if>
-							<@tform method='post' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageCategories.jsp'>							
-							<@div class="row mt-4">
-								<@div class="col-8">
-									<@input type='hidden' name="idCategory" value='${(category.id)!}' />
-									<@select name="idFavorite" items=favoritesWithoutCat default_value='' />
-								</@div>
-								<@div class="col-2">
-									<@button type="submit" name="action_associateFavoriteCategory" class="btn btn-primary " id="addFavorite">#i18n{module.mydashboard.favorites.modify_category.labelBindButton}</@button>
-								</@div>
-							</@div>
-							</@tform>
-						</@formGroup>
-					</@div>
-				</@div>					
-			</@boxBody>
-		</@box>
-	</@columns>
-</@row>
+						</#if>
+					</@boxBody>
+				</@box>
+			</@columns>
+		</@row>
+	</@pageColumn>
+</@pageContainer>

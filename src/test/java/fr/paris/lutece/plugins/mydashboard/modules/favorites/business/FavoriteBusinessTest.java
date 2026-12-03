@@ -34,6 +34,11 @@
 
 package fr.paris.lutece.plugins.mydashboard.modules.favorites.business;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import org.junit.jupiter.api.Test;
+
 import fr.paris.lutece.test.LuteceTestCase;
 
 
@@ -51,6 +56,7 @@ public class FavoriteBusinessTest extends LuteceTestCase
     private final static String REMOTE_ID_2 = "2";
     
 
+    @Test
     public void testBusiness(  )
     {
         // Initialize an object

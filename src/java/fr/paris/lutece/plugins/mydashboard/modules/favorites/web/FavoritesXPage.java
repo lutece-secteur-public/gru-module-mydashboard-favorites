@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002-2014, Mairie de Paris
+ * Copyright (c) 2002-2026, Mairie de Paris
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -33,200 +33,278 @@
  */
 package fr.paris.lutece.plugins.mydashboard.modules.favorites.web;
 
+import java.util.Comparator;
+import java.util.List;
+
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.service.FavoriteService;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.service.FavoritesSubscriptionProviderService;
 import fr.paris.lutece.plugins.subscribe.business.Subscription;
 import fr.paris.lutece.plugins.subscribe.business.SubscriptionFilter;
 import fr.paris.lutece.plugins.subscribe.service.SubscriptionService;
+import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
-import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.View;
 import fr.paris.lutece.portal.util.mvc.xpage.MVCApplication;
 import fr.paris.lutece.portal.util.mvc.xpage.annotations.Controller;
 import fr.paris.lutece.portal.web.xpages.XPage;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
-import java.util.Comparator;
-import java.util.List;
-
-import javax.servlet.http.HttpServletRequest;
-
-import org.apache.commons.lang3.StringUtils;
-import org.json.simple.JSONObject;
-
-
-@Controller( xpageName = "favorites" )
-public class FavoritesXPage extends MVCApplication 
+/**
+ * The AJAX actions of the favorites dashboard component: add, remove and order the favorites of the user. Each action
+ * needs the security token the component gave (or the previous answer of the same action), and answers the next one.
+ */
+@RequestScoped
+@Named( "favorites.xpage." + FavoritesXPage.XPAGE_NAME )
+@Controller( xpageName = FavoritesXPage.XPAGE_NAME, securityTokenEnabled = true )
+public class FavoritesXPage extends MVCApplication
 {
-    
-    //View
+    /** XPage name */
+    public static final String XPAGE_NAME = "favorites";
+
+    /** Actions */
+    public static final String ACTION_DELETE_FAVORITE = "delete_favorite";
+    public static final String ACTION_ADD_FAVORITE = "add_favorite";
+    public static final String ACTION_SET_ORDER_FAVORITE = "set_order";
+
+    private static final long serialVersionUID = 1L;
+
+    // View
     private static final String VIEW_FIRST_FAVORITES = "first_favorites";
-    
-    //Actions
-    private static final String ACTION_DELETE_FAVORITE = "delete_favorite";
-    private static final String ACTION_ADD_FAVORITE = "add_favorite";
-    private static final String ACTION_SET_ORDER_FAVORITE = "set_order";
-    
-    //Parameters
+
+    // Parameters
     private static final String PARAMETER_FAVORITE = "favorite";
     private static final String PARAMETER_NEW_ORDER_FAVORITE = "newOrder";
-    
-    //Properties
-    private static final String PROPERTY_NUMBER_OF_FAVORITES = "favorites.menu.numberOfFavorites.show";
-    
-    //Constants
-    private static final String SUBSCRIPTION_KEY = "favorite_key";
 
-    
+    // Constants
+    private static final String SUBSCRIPTION_KEY = "favorite_key";
+    private static final String MESSAGE_NOT_AUTHENTICATED = "user not authenticated";
+
+    @Inject
+    private SubscriptionService _subscriptionService;
+
+    @Inject
+    private FavoriteService _favoriteService;
+
+    @Inject
+    private FavoritesSubscriptionProviderService _favoritesSubscriptionProvider;
+
+    @Inject
+    private ISecurityTokenService _securityTokenService;
+
+    @Inject
+    @ConfigProperty( name = "favorites.menu.numberOfFavorites.show", defaultValue = "4" )
+    private int _nNumberOfFavorites;
+
+    /**
+     * Adds a favorite to the user
+     *
+     * @param request
+     *            the request
+     * @return the JSON answer
+     */
     @Action( ACTION_ADD_FAVORITE )
     public XPage doAddFavorite( HttpServletRequest request )
     {
-        String strIdFavorite = request.getParameter( PARAMETER_FAVORITE );
-        
-        //First remove all the favorites subscriptions for the register Lutece user
+        String strNextToken = _securityTokenService.getToken( request, ACTION_ADD_FAVORITE );
         LuteceUser user = SecurityService.getInstance( ).getRegisteredUser( request );
 
-        SubscriptionFilter sFilter = new SubscriptionFilter( );
-        sFilter.setIdSubscriber( user.getName( ) );
-        sFilter.setIdSubscribedResource( strIdFavorite );
-        sFilter.setSubscriptionProvider( FavoritesSubscriptionProviderService.getInstance( ).getProviderName( ) );
-        List<Subscription> listSubscriptionFavorites = SubscriptionService.getInstance( ).findByFilter( sFilter ); 
-        
-        if ( StringUtils.isNumeric(strIdFavorite) && listSubscriptionFavorites.isEmpty() )
+        if ( user == null )
+        {
+            return responseJSON( AjaxActionResponse.build( false, MESSAGE_NOT_AUTHENTICATED, strNextToken ) );
+        }
+
+        String strIdFavorite = request.getParameter( PARAMETER_FAVORITE );
+
+        if ( StringUtils.isNumeric( strIdFavorite ) && findUserFavorites( user, strIdFavorite ).isEmpty( ) )
         {
             Subscription sub = new Subscription( );
             sub.setIdSubscribedResource( strIdFavorite );
-            sub.setSubscriptionProvider( FavoritesSubscriptionProviderService.getInstance( ).getProviderName( ) );
+            sub.setSubscriptionProvider( _favoritesSubscriptionProvider.getProviderName( ) );
             sub.setSubscriptionKey( SUBSCRIPTION_KEY );
-            SubscriptionService.getInstance( ).createSubscription( sub, user );
-            
-            return responseJSON( "{\"success\":\"true\",\"message\":\"favorite added\"}" );
+            _subscriptionService.createSubscription( sub, user );
 
+            return responseJSON( AjaxActionResponse.build( true, "favorite added", strNextToken ) );
         }
-        
-        return responseJSON( "{\"success\":\"false\",\"message\":\"favorite exist or not found id: " + strIdFavorite + "\"}" );
 
+        return responseJSON( AjaxActionResponse.build( false, "favorite exist or not found id: " + strIdFavorite, strNextToken ) );
     }
-    
+
+    /**
+     * Removes a favorite of the user
+     *
+     * @param request
+     *            the request
+     * @return the JSON answer
+     */
     @Action( ACTION_DELETE_FAVORITE )
     public XPage deleteFavorite( HttpServletRequest request )
     {
-        String strIdFavoriteToDelete = request.getParameter( PARAMETER_FAVORITE );
-        
-        //First remove all the favorites subscriptions for the register Lutece user
+        String strNextToken = _securityTokenService.getToken( request, ACTION_DELETE_FAVORITE );
         LuteceUser user = SecurityService.getInstance( ).getRegisteredUser( request );
 
-        SubscriptionFilter sFilter = new SubscriptionFilter( );
-        sFilter.setIdSubscriber( user.getName( ) );
-        sFilter.setIdSubscribedResource( strIdFavoriteToDelete );
-        sFilter.setSubscriptionProvider( FavoritesSubscriptionProviderService.getInstance( ).getProviderName( ) );
-        List<Subscription> listSubscriptionFavorites = SubscriptionService.getInstance( ).findByFilter( sFilter ); 
-        
-        if ( listSubscriptionFavorites.isEmpty() )
+        if ( user == null )
         {
-            return responseJSON( "{\"success\":\"false\",\"message\":\"no favorite found for id " + strIdFavoriteToDelete + "\"}" );
+            return responseJSON( AjaxActionResponse.build( false, MESSAGE_NOT_AUTHENTICATED, strNextToken ) );
         }
-        
-        for (Subscription sub : listSubscriptionFavorites)
+
+        String strIdFavoriteToDelete = request.getParameter( PARAMETER_FAVORITE );
+        List<Subscription> listSubscriptionFavorites = StringUtils.isNotEmpty( strIdFavoriteToDelete ) ? findUserFavorites( user, strIdFavoriteToDelete )
+                : List.of( );
+
+        if ( listSubscriptionFavorites.isEmpty( ) )
         {
-            SubscriptionService.getInstance( ).removeSubscription( sub, false);
+            return responseJSON( AjaxActionResponse.build( false, "no favorite found for id " + strIdFavoriteToDelete, strNextToken ) );
         }
-        
-        return responseJSON( "{\"success\":\"true\",\"message\":\"favorite deleted\"}" );
+
+        for ( Subscription sub : listSubscriptionFavorites )
+        {
+            _subscriptionService.removeSubscription( sub, false );
+        }
+
+        return responseJSON( AjaxActionResponse.build( true, "favorite deleted", strNextToken ) );
     }
-    
+
+    /**
+     * Moves a favorite of the user to a new position
+     *
+     * @param request
+     *            the request
+     * @return the JSON answer
+     */
     @Action( ACTION_SET_ORDER_FAVORITE )
-    public XPage setOrderFavorite ( HttpServletRequest request )
+    public XPage setOrderFavorite( HttpServletRequest request )
     {
+        String strNextToken = _securityTokenService.getToken( request, ACTION_SET_ORDER_FAVORITE );
+        LuteceUser user = SecurityService.getInstance( ).getRegisteredUser( request );
+
+        if ( user == null )
+        {
+            return responseJSON( AjaxActionResponse.build( false, MESSAGE_NOT_AUTHENTICATED, strNextToken ) );
+        }
+
         String strIdFavorite = request.getParameter( PARAMETER_FAVORITE );
         String strNewOrder = request.getParameter( PARAMETER_NEW_ORDER_FAVORITE );
-        
+
         if ( StringUtils.isNumeric( strIdFavorite ) && StringUtils.isNumeric( strNewOrder ) )
         {
-            LuteceUser user = SecurityService.getInstance( ).getRegisteredUser( request );
-
-            SubscriptionFilter sFilter = new SubscriptionFilter( );
-            sFilter.setIdSubscriber( user.getName( ) );
-            sFilter.setSubscriptionProvider( FavoritesSubscriptionProviderService.getInstance( ).getProviderName( ) );
-            List<Subscription> listSubscriptionFavorites = SubscriptionService.getInstance( ).findByFilter( sFilter ); 
-            
-            if ( listSubscriptionFavorites.isEmpty() )
-            {
-                return responseJSON( "{\"success\":\"false\",\"message\":\"no favorite found for id " + strIdFavorite + "\"}" );
-            }
-            
+            List<Subscription> listSubscriptionFavorites = findUserFavorites( user, null );
             Subscription subToSet = getSubscriptionToSet( strIdFavorite, listSubscriptionFavorites );
-            setOrder( listSubscriptionFavorites, strNewOrder, subToSet );
-           
-            return responseJSON( "{\"success\":\"true\"}" );
-        }
-        
-        return responseJSON( "{\"success\":\"false\"}" );
 
-    }
-    
-    @View( VIEW_FIRST_FAVORITES )
-    public XPage getFirstFavorites ( HttpServletRequest request  )
-    {
-        JSONObject jsonResponse = new JSONObject( );
-        LuteceUser user = SecurityService.getInstance( ).getRegisteredUser( request );
-        
-        if( user != null )
-        {            
-            jsonResponse = FavoriteService.getInstance( ).getLastFavoritesJson( user.getName( ), AppPropertiesService.getPropertyInt( PROPERTY_NUMBER_OF_FAVORITES, 4 ) );           
+            if ( subToSet == null )
+            {
+                return responseJSON( AjaxActionResponse.build( false, "no favorite found for id " + strIdFavorite, strNextToken ) );
+            }
+
+            setOrder( listSubscriptionFavorites, strNewOrder, subToSet );
+
+            return responseJSON( AjaxActionResponse.build( true, null, strNextToken ) );
         }
-        
-        return responseJSON( jsonResponse.toJSONString( ) );
+
+        return responseJSON( AjaxActionResponse.build( false, null, strNextToken ) );
     }
-    
+
     /**
-     * Set order
+     * The first favorites of the user, in JSON
+     *
+     * @param request
+     *            the request
+     * @return the JSON answer
+     */
+    @View( VIEW_FIRST_FAVORITES )
+    public XPage getFirstFavorites( HttpServletRequest request )
+    {
+        LuteceUser user = SecurityService.getInstance( ).getRegisteredUser( request );
+
+        if ( user != null )
+        {
+            return responseJSON( AjaxActionResponse.toJson( _favoriteService.getLastFavoritesJson( user.getName( ), _nNumberOfFavorites ) ) );
+        }
+
+        return responseJSON( "{}" );
+    }
+
+    /**
+     * The favorites subscriptions of the user
+     *
+     * @param user
+     *            the user
+     * @param strIdFavorite
+     *            the favorite, null for all of them
+     * @return the subscriptions
+     */
+    private List<Subscription> findUserFavorites( LuteceUser user, String strIdFavorite )
+    {
+        SubscriptionFilter sFilter = new SubscriptionFilter( );
+        sFilter.setIdSubscriber( user.getName( ) );
+        sFilter.setSubscriptionProvider( _favoritesSubscriptionProvider.getProviderName( ) );
+
+        if ( strIdFavorite != null )
+        {
+            sFilter.setIdSubscribedResource( strIdFavorite );
+        }
+
+        return _subscriptionService.findByFilter( sFilter );
+    }
+
+    /**
+     * Sets the new order of the subscriptions
+     *
      * @param listSubscriptionFavorites
+     *            the subscriptions of the user
      * @param strNewOrder
+     *            the new position of the subscription to move
      * @param subToSet
+     *            the subscription to move
      */
     private void setOrder( List<Subscription> listSubscriptionFavorites, String strNewOrder, Subscription subToSet )
     {
-
         int newOrder = Integer.parseInt( strNewOrder );
-        
-        // Trier la liste par ordre croissant
-        listSubscriptionFavorites.sort(Comparator.comparingInt(Subscription::getOrder));
-
-        // Retirer l'abonnement à repositionner de la liste
+        // Sort by ascending order
+        listSubscriptionFavorites.sort( Comparator.comparingInt( Subscription::getOrder ) );
+        // Remove the subscription to move
         listSubscriptionFavorites.removeIf( sub -> sub.getIdSubscribedResource( ).equals( subToSet.getIdSubscribedResource( ) ) );
-
-        // S'assurer que l'ordre demandé est dans les limites valides
+        // Keep the requested position in the valid bounds
         newOrder = Math.max( 1, Math.min( newOrder, listSubscriptionFavorites.size( ) + 1 ) );
-
-        // Ajouter l'abonnement à sa nouvelle position
+        // Insert the subscription at its new position
         listSubscriptionFavorites.add( newOrder - 1, subToSet );
 
-        // Réordonner les abonnements
+        // Renumber the subscriptions
         int order = 1;
+
         for ( Subscription sub : listSubscriptionFavorites )
         {
             sub.setOrder( order++ );
-            SubscriptionService.getInstance( ).setSubscription( sub );
+            _subscriptionService.setSubscription( sub );
         }
     }
 
     /**
-     * Get subscription to set
+     * Finds the subscription of a favorite
+     *
      * @param strIdFavorite
+     *            the favorite
      * @param listSubscriptionFavorites
-     * @return
+     *            the subscriptions
+     * @return the subscription, null when none
      */
     private Subscription getSubscriptionToSet( String strIdFavorite, List<Subscription> listSubscriptionFavorites )
     {
-        for ( Subscription sub : listSubscriptionFavorites)
+        for ( Subscription sub : listSubscriptionFavorites )
         {
-            if( sub.getIdSubscribedResource( ).equals( strIdFavorite ) )
+            if ( sub.getIdSubscribedResource( ).equals( strIdFavorite ) )
             {
                 return sub;
             }
         }
+
         return null;
     }
 }

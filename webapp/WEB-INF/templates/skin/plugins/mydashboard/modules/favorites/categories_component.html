@@ -1,40 +1,60 @@
 <#function isCategoryChecked categories_checked_list category>
-<#if categories_checked_list?? && categories_checked_list?has_content>
-<#list categories_checked_list as category_checked><#if category_checked.id = category.id><#return true></#if></#list></#if>
+<#list categories_checked_list![] as category_checked><#if category_checked.id = category.id><#return true></#if></#list>
 <#return false>
 </#function>
 <!-- Dashboard Component for categories -->
-<@cCard class='secondary' title='#i18n{module.mydashboard.favorites.categories.component.label}' imgTitle='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2z" /><path d="M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592" /><path d="M7 10h-.01" /></svg>' imgType='svg'>
+<#assign cardIcon><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2z" /><path d="M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592" /><path d="M7 10h-.01" /></svg></#assign>
+<@cCard class='secondary' title='#i18n{module.mydashboard.favorites.categories.component.label}' img=cardIcon imgType='svg'>
 <@cText>#i18n{module.mydashboard.favorites.categories.component.description}</@cText>
-<#if categories_list??>
-    <#if categories_list?size != 0>    
-        <@cRow>
-            <@cCol id='category-items'>
-            <#list categories_list as category>
-                <@cBlock class='d-flex justify-content-between align-items-center bg-content mb-2 category_block mt-3' params='data-id="${category.id}"'>
-                    <#assign isChecked><#if isCategoryChecked(categories_checked_list, category)>true<#else>false</#if></#assign>
-                    <@cCheckbox name='category-${category.id}!' id='category-${category.id}' checked=isChecked?boolean label=category.name params='data-category-id="${category.id}"' />
-                </@cBlock>
-            </#list>
-            </@cCol>
-        </@cRow>
-    <#else>
-        <@cAlert class='warning' title='#i18n{portal.util.labelNoItem}' />
-    </#if>
+<#if (categories_list![])?has_content>
+	<@cBlock id='category-items' params={"data-token-add": token_add_category!, "data-token-delete": token_delete_category!}>
+	<#list categories_list as category>
+		<@cBlock class='d-flex justify-content-between align-items-center bg-content mb-2 category_block mt-3'>
+			<@cCheckbox name='category-${category.id}' id='category-${category.id}' value='${category.id}' class='form-check category-checkbox' checked=isCategoryChecked(categories_checked_list, category) label=category.name />
+		</@cBlock>
+	</#list>
+	</@cBlock>
+<#else>
+	<@cAlert class='warning' title='#i18n{portal.util.labelNoItem}' />
 </#if>
 </@cCard>
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    document.addEventListener('change', function(event) {
-        if (event.target.classList.contains('category-checkbox')) {
-            const categoryId = event.target.getAttribute('data-category-id');
-            const action = event.target.checked ? 'add_category' : 'delete_category';
-            <#noparse>
-            fetch(`jsp/site/Portal.jsp?page=categories&action=${action}&category=${categoryId}`, {
-                method: 'GET'
-            });
-            </#noparse>
-        }
-    });
-});
+document.addEventListener( 'DOMContentLoaded', function( ) {
+	const root = document.getElementById( 'category-items' );
+	if ( !root ) {
+		return;
+	}
+	// One token per action: each call spends it, the answer gives the next one
+	const tokens = { add_category: root.dataset.tokenAdd, delete_category: root.dataset.tokenDelete };
+	root.addEventListener( 'change', function( event ) {
+		const checkbox = event.target;
+		if ( checkbox.type !== 'checkbox' ) {
+			return;
+		}
+		const action = checkbox.checked ? 'add_category' : 'delete_category';
+		fetch( 'jsp/site/Portal.jsp?page=categories&action=' + action, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+			body: new URLSearchParams( { category: checkbox.value, _csrftoken: tokens[action] } )
+		} )
+		.then( response => {
+			if ( !response.ok ) {
+				throw new Error( 'HTTP ' + response.status );
+			}
+			return response.json( );
+		} )
+		.then( data => {
+			if ( data.token ) {
+				tokens[action] = data.token;
+			}
+			if ( data.success !== 'true' ) {
+				checkbox.checked = !checkbox.checked;
+			}
+		} )
+		.catch( error => {
+			checkbox.checked = !checkbox.checked;
+			console.error( 'Error:', error );
+		} );
+	} );
+} );
 </script>

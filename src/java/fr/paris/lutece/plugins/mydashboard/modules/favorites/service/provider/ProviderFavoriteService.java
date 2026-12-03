@@ -35,7 +35,7 @@ package fr.paris.lutece.plugins.mydashboard.modules.favorites.service.provider;
 
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.Favorite;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.FavoriteHome;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
+import jakarta.enterprise.inject.spi.CDI;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -43,28 +43,11 @@ import java.util.Map;
 
 public class ProviderFavoriteService
 {
-    private  static ProviderFavoriteService _instance = null ;
-    
+    /**
+     * Static utility
+     */
     private ProviderFavoriteService(  )
     {
-        
-    };
-    
-    /**
-     * Get the instance of this service singleton
-     * @return the singleton of this service
-     */
-    public static ProviderFavoriteService getInstance( )
-    {
-        if ( _instance == null )
-        {
-            _instance = new ProviderFavoriteService( );
-            return _instance ; 
-        }
-        else 
-        {
-            return _instance;
-        }
     }
     
     /**
@@ -74,7 +57,7 @@ public class ProviderFavoriteService
     public static Map<String, List<Favorite> > getFavoritesListFromProvider( )
     {
         Map<String, List<Favorite> > mapFavoritesProvider = new HashMap<String, List<Favorite>>( );
-        for (IFavoriteProvider provider :  SpringContextService.getBeansOfType( IFavoriteProvider.class ) )
+        for (IFavoriteProvider provider :  CDI.current( ).select( IFavoriteProvider.class ) )
         {
             mapFavoritesProvider.put( provider.getFavoriteProviderName( ), provider.getProvideFavorites( ) );
         }
