@@ -1,61 +1,37 @@
-<@row>
-	<@columns>
-		<@box>
-			<@boxHeader title='#i18n{module.mydashboard.favorites.modify_favorite.title}' />
-			<@boxBody>
-				<@tform method='post' name='modify_favorite' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp' params='enctype="multipart/form-data"'>
-					<@messages errors=errors />
-					<@input type='hidden' id='id' name='id' value='${favorite.id}' />
-					<@formGroup labelFor='label' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelLabel}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelLabel.help}' mandatory=true>
-						<@input type='text' name='label' value='${favorite.label!""}' />
-					</@formGroup>
-					<@formGroup labelFor='url' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelUrl}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelUrl.help}' mandatory=true>
-						<@input type='text' name='url' value='${favorite.url!""}' />
-					</@formGroup>
-					<@formGroup labelFor='is_activated' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelIsActivated}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelIsActivated.help}'>
-						<@checkBox id='is_activated' name='is_activated' value='true' checked=favorite.isActivated />
-					</@formGroup>
-					<@formGroup labelFor='is_default' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelIsDefault}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelIsDefault.help}'>
-						<@checkBox id='is_default' name='is_default' value='true' checked=favorite.isDefault />
-					</@formGroup>
-					<@formGroup labelFor='description' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelDescription}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelDescription.help}'>
-						<@input type='textarea' name='description' value='${favorite.description!""}' />
-					</@formGroup>
-					<@formGroup labelFor='pictogramme' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelPictogramme}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelPictogramme.help}'>
-						<@input type='file' id='pictogramme' name='pictogramme'  value='${favorite.pictogramme!""}' />
-						<#if favorite?? && favorite.pictogramme?has_content>
-						<div id="img-picto" class="text-center pt-3" style="height: 120px; width: 120px; background-color: #f6f7fd">
-							<img style="height: 85px;" src="image?id=${(favorite.pictogramme)!}&resource_type=public_image_resource"></img>
-							<button class="btn btn-sm btn-danger" id="delete" title="Supprimer">
-								<i class="ti ti-trash me-1 me-1" aria-hidden="true"></i>
-								<span class="d-none">Supprimer</span>
-							</button>
-						</div>
-						</#if>
-					</@formGroup>
-					<@formGroup labelFor='categoryCode' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelCategoryCode}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelCategoryCode.help}'>
-						<@select name='category_code' items=category_list default_value='${favorite.categoryCode!}' />
-					</@formGroup>
-					<@actionButtons button1Name='action_modifyFavorite' button2Name='view_manageFavorites' />
-				</@tform>
-			</@boxBody>
-		</@box>
-	</@columns>
-</@row>
-<script>
-$(function(){
-	$('#delete').click(function(){
-
-		var request = $.ajax( { 
-			url : 'jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?action=deletePictogramme',
-			type : 'POST',
-			data : {pictogramme:'${(favorite.pictogramme)!}',id:'${favorite.id}'},
-			dataType : 'html'
-		} );
-		
-		request.done( function ( content ) { 
-			$( '#img-picto' ).remove();
-		} );
-	});
-});
-</script>
+<@pageContainer>
+	<@pageColumn>
+		<@pageHeader title='#i18n{module.mydashboard.favorites.modify_favorite.title}'>
+			<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp' title='#i18n{portal.util.labelBack}' buttonIcon='arrow-left' color='light' />
+		</@pageHeader>
+		<@messages errors=errors![] />
+		<@tform type='horizontal' name='modify_favorite' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp' enctype='multipart/form-data' boxed=true>
+			<@input type='hidden' name='id' value='${favorite.id}' />
+			<@formGroup labelFor='label' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelLabel}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelLabel.help}' mandatory=true>
+				<@input type='text' id='label' name='label' value='${(favorite.label)!}' maxlength=255 mandatory=true />
+			</@formGroup>
+			<@formGroup labelFor='url' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelUrl}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelUrl.help}' mandatory=true>
+				<@input type='text' id='url' name='url' value='${(favorite.url)!}' maxlength=255 mandatory=true />
+			</@formGroup>
+			<@formGroup helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelIsActivated.help}'>
+				<@checkBox orientation='switch' id='is_activated' name='is_activated' value='true' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelIsActivated}' checked=(favorite.isActivated)!false />
+			</@formGroup>
+			<@formGroup helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelIsDefault.help}'>
+				<@checkBox orientation='switch' id='is_default' name='is_default' value='true' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelIsDefault}' checked=(favorite.isDefault)!false />
+			</@formGroup>
+			<@formGroup labelFor='description' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelDescription}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelDescription.help}'>
+				<@input type='textarea' id='description' name='description' value='${(favorite.description)!}' />
+			</@formGroup>
+			<@formGroup labelFor='pictogramme' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelPictogramme}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelPictogramme.help}'>
+				<#if favorite.pictogramme?has_content>
+					<img src="image?id=${favorite.pictogramme}&amp;resource_type=public_image_resource" alt="${favorite.label}" class="img-thumbnail mb-2" style="max-height: 85px;">
+					<@checkBox orientation='switch' id='delete_pictogramme' name='delete_pictogramme' value='true' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelDeletePictogramme}' />
+				</#if>
+				<@input type='file' id='pictogramme' name='pictogramme' />
+			</@formGroup>
+			<@formGroup labelFor='category_code' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelCategoryCode}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelCategoryCode.help}'>
+				<@select id='category_code' name='category_code' items=category_list default_value=(favorite.categoryCode)!'-1' />
+			</@formGroup>
+			<@actionButtons button1Name='action_modifyFavorite' url2='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp' />
+		</@tform>
+	</@pageColumn>
+</@pageContainer>

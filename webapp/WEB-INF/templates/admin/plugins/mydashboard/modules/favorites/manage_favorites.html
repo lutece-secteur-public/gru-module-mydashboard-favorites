@@ -1,86 +1,69 @@
-<@row>
-	<@columns>
-		<@box>
-			<div class="card-header">
-				<h3 class="card-title">#i18n{module.mydashboard.favorites.manage_favorites.title}</h3>
-				<div class="ms-auto d-flex">
-					<@tform name='manage_favorites' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp'>
-						<@button type='submit' name='view_importFavorites' buttonIcon='download' title='#i18n{module.mydashboard.favorites.manage_favorites.buttonImport}' hideTitle=['xs','sm'] size='sm' />
-						<@button type='submit' name='view_createFavorite' buttonIcon='plus-circle' title='#i18n{module.mydashboard.favorites.manage_favorites.buttonAdd}' hideTitle=['xs','sm'] size='sm' />
-					</@tform>
-				</div>
-			</div>
-			<@boxBody>
-				<@div class="col-12 col-lg-4">
-					<@tform name='filterFavorites' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp'>
-							<label>#i18n{module.mydashboard.favorites.manage_favorites.filter.label}</label>
-							<@div class="d-flex">
-								<select name="categoryFilter" class="form-select">
-									<option value="-1" <#if categoryFilter?? && categoryFilter == '-1'>selected="selected"</#if>>-</option>
-									<option value="empty" <#if categoryFilter?? && categoryFilter == 'empty'>selected="selected"</#if>>Rubrique sectorielle vide</option>						
-									<#if category_list?? && category_list?has_content>
-										<#list category_list as category>
-											<option value="${category.code}" <#if categoryFilter?? && categoryFilter == category.code>selected="selected"</#if>>${category.name}</option>		
-										</#list>	
-									</#if>
-								</select>
-								<@button type='submit' name='view_manageFavorites' title='#i18n{module.mydashboard.favorites.manage_favorites.filter.btn}' size='md' />
-							</@div>
-					</@tform>
-				</@div>
-				<@messages infos=infos />
-				<@paginationAdmin paginator=paginator combo=1 />
-				<@table>
-					<@tr>
-						<@input type='hidden' id='id' name='id' />
-						<@th>#i18n{module.mydashboard.favorites.manage_favorites.columnLabel}</@th>
-						<@th>#i18n{module.mydashboard.favorites.manage_favorites.columnUrl}</@th>
-						<@th>#i18n{module.mydashboard.favorites.manage_favorites.columnCategory}</@th>
-						<@th>#i18n{module.mydashboard.favorites.manage_favorites.columnIsActivated}</@th>
-						<@th>#i18n{module.mydashboard.favorites.manage_favorites.columnIsDefault}</@th>
-						<@th>#i18n{portal.util.labelActions}</@th>
-					</@tr>
-					<@tableHeadBodySeparator />
-					<#list favorite_list as favorite >
-						<@tr>
-							<@input type='hidden' id='id' name='id' />
-							<@td md=3>
-								${favorite.label}
-							</@td>
-							<@td md=4>
-								${favorite.url}
-							</@td>
-							<@td md=2>
-								${favorite.categoryCode!''}
-							</@td>
-							<@td md=1>
-								<#if favorite.isActivated >
-									<@tag color='success' title='#i18n{module.mydashboard.favorites.manage_favorites.activated}' tagIcon='check' />
-								<#else>
-									<@tag color='danger' title='#i18n{module.mydashboard.favorites.manage_favorites.desactivated}' tagIcon='times' />
-								</#if>
-							</@td>
-							<@td md=1>
-								<#if favorite.isDefault>
-									<@tag color='success' title='#i18n{module.mydashboard.favorites.manage_favorites.default}' tagIcon='check' />
-								<#else>
-									<@tag color='danger' title='#i18n{module.mydashboard.favorites.manage_favorites.not_default}' tagIcon='times' />
-								</#if>
-							</@td>
-							<@td md=2>
-								<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?view=modifyFavorite&id=${favorite.id}' title='#i18n{portal.util.labelModify}' buttonIcon='edit' size='sm' hideTitle=['all'] />
-								<#if favorite.isActivated>
-									<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?action=toggleActivationFavorite&id=${favorite.id}' title='#i18n{module.mydashboard.favorites.manage_favorites.desactivate}' buttonIcon='stop' color='danger' size='sm' hideTitle=['all'] />
-								<#else>
-									<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?action=toggleActivationFavorite&id=${favorite.id}' title='#i18n{module.mydashboard.favorites.manage_favorites.activate}' buttonIcon='play' color='success' size='sm' hideTitle=['all'] />
-								</#if>
-								<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?action=confirmRemoveFavorite&id=${favorite.id}' title='#i18n{portal.util.labelDelete}' buttonIcon='trash' color='danger' size='sm' hideTitle=['all'] />
-							</@td>
-						</@tr>
-					</#list>
-				</@table>
-			<@paginationAdmin paginator=paginator />
-			</@boxBody>
-		</@box>
-	</@columns>
-</@row>
+<@pageContainer>
+	<@pageColumn>
+		<@pageHeader title='#i18n{module.mydashboard.favorites.manage_favorites.title}'>
+			<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?view=importFavorites' buttonIcon='download' color='light' class='me-1' title='#i18n{module.mydashboard.favorites.manage_favorites.buttonImport}' hideTitle=['xs','sm'] />
+			<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?view=createFavorite' buttonIcon='plus' color='primary' title='#i18n{module.mydashboard.favorites.manage_favorites.buttonAdd}' hideTitle=['xs','sm'] />
+		</@pageHeader>
+		<@messages infos=infos![] errors=errors![] warnings=warnings![] />
+		<@tform type='inline' name='filterFavorites' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp' method='get' class='mb-3'>
+			<@formGroup labelFor='categoryFilter' labelKey='#i18n{module.mydashboard.favorites.manage_favorites.filter.label}'>
+				<#assign filterItems = [ { 'code': '-1', 'name': '-' }, { 'code': 'empty', 'name': '#i18n{module.mydashboard.favorites.manage_favorites.filter.noCategory}' } ] + category_list![] >
+				<@select name='categoryFilter' items=filterItems default_value=categoryFilter!'-1' />
+			</@formGroup>
+			<@button type='submit' name='view_manageFavorites' buttonIcon='filter' title='#i18n{module.mydashboard.favorites.manage_favorites.filter.btn}' />
+		</@tform>
+		<#if favorite_list?has_content>
+			<@manageFeature>
+				<#list favorite_list as favorite>
+				<@manageFeatureItem>
+					<@manageFeatureItemColumn auto=true flex=false>
+						<@p class='fw-bold fs-3'>#i18n{module.mydashboard.favorites.manage_favorites.columnLabel}</@p>
+						<strong>${favorite.label}</strong>
+					</@manageFeatureItemColumn>
+					<@manageFeatureItemColumn auto=true flex=false valign='top'>
+						<@p class='fw-bold fs-3'>#i18n{module.mydashboard.favorites.manage_favorites.columnUrl}</@p>
+						${favorite.url}
+					</@manageFeatureItemColumn>
+					<@manageFeatureItemColumn auto=true flex=false valign='top'>
+						<@p class='fw-bold fs-3'>#i18n{module.mydashboard.favorites.manage_favorites.columnCategory}</@p>
+						${favorite.categoryCode!''}
+					</@manageFeatureItemColumn>
+					<@manageFeatureItemColumn auto=true flex=false valign='top'>
+						<@p class='fw-bold fs-3'>#i18n{module.mydashboard.favorites.manage_favorites.columnIsActivated}</@p>
+						<#if favorite.isActivated>
+							<@tag color='success' title='#i18n{module.mydashboard.favorites.manage_favorites.activated}' tagIcon='check' />
+						<#else>
+							<@tag color='danger' title='#i18n{module.mydashboard.favorites.manage_favorites.desactivated}' tagIcon='x' />
+						</#if>
+					</@manageFeatureItemColumn>
+					<@manageFeatureItemColumn auto=true flex=false valign='top'>
+						<@p class='fw-bold fs-3'>#i18n{module.mydashboard.favorites.manage_favorites.columnIsDefault}</@p>
+						<#if favorite.isDefault>
+							<@tag color='success' title='#i18n{module.mydashboard.favorites.manage_favorites.default}' tagIcon='check' />
+						<#else>
+							<@tag color='danger' title='#i18n{module.mydashboard.favorites.manage_favorites.not_default}' tagIcon='x' />
+						</#if>
+					</@manageFeatureItemColumn>
+					<@manageFeatureItemColumn align='end'>
+						<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?view=modifyFavorite&id=${favorite.id}' title='#i18n{portal.util.labelModify}' buttonIcon='edit' color='primary' class='me-1' hideTitle=['all'] />
+						<@tform type='inline' action='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp' class='d-inline'>
+							<@input type='hidden' name='id' value='${favorite.id}' />
+							<#if favorite.isActivated>
+								<@button type='submit' name='action_toggleActivationFavorite' title='#i18n{module.mydashboard.favorites.manage_favorites.desactivate}' buttonIcon='player-stop' color='warning' class='me-1' hideTitle=['all'] />
+							<#else>
+								<@button type='submit' name='action_toggleActivationFavorite' title='#i18n{module.mydashboard.favorites.manage_favorites.activate}' buttonIcon='player-play' color='success' class='me-1' hideTitle=['all'] />
+							</#if>
+						</@tform>
+						<@aButton href='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?view=confirmRemoveFavorite&id=${favorite.id}' title='#i18n{portal.util.labelDelete}' buttonIcon='trash' color='danger' hideTitle=['all'] />
+					</@manageFeatureItemColumn>
+				</@manageFeatureItem>
+				</#list>
+			</@manageFeature>
+			<@paginationAdmin paginator=paginator combo=1 />
+		<#else>
+			<@card>
+				<@empty title='#i18n{module.mydashboard.favorites.manage_favorites.noData}' iconName='star-off' actionTitle='#i18n{module.mydashboard.favorites.manage_favorites.buttonAdd}' actionUrl='jsp/admin/plugins/mydashboard/modules/favorites/ManageFavorites.jsp?view=createFavorite' />
+			</@card>
+		</#if>
+	</@pageColumn>
+</@pageContainer>

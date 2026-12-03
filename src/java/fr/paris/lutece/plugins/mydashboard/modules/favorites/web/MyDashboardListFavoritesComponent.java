@@ -40,7 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.Favorite;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.service.FavoriteService;
@@ -53,28 +53,47 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 import fr.paris.lutece.util.html.HtmlTemplate;
+import jakarta.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * 
  * MyDashboardListFavoritesComponent
  *
  */
+@ApplicationScoped
+@Named( MyDashboardListFavoritesComponent.DASHBOARD_COMPONENT_ID )
 public class MyDashboardListFavoritesComponent extends MyDashboardComponent
 {
+    @Inject
+    @ConfigProperty( name = "favorites.dashboard.number.favorites.max", defaultValue = "6" )
+    private int _nMaxFavorites;
+
+    @Inject
+    private SubscriptionService _subscriptionService;
+
+    @Inject
+    private FavoriteService _favoriteService;
+
+    @Inject
+    private FavoritesSubscriptionProviderService _favoritesSubscriptionProvider;
+
 
     /**
      * 
      */
     private static final long serialVersionUID = 1L;
     
-    private static final String DASHBOARD_COMPONENT_ID = "mydashboard.myDashboardComponentListFavorites";
+    /** The component id and CDI name, kept from the v7 Spring context */
+    public static final String DASHBOARD_COMPONENT_ID = "mydashboard.myDashboardComponentListFavorites";
     private static final String MESSAGE_DASHBOARD_COMPONENT_DESCRIPTION = "module.mydashboard.favorites.component.description.list_favorites";
     private static final String TEMPLATE_DASHBOARD_COMPONENT = "skin/plugins/mydashboard/modules/favorites/list_favorites_component.html";
     
-    private static final String PROPERTY_NUMBER_OF_FAVORITES_MAX = "favorites.dashboard.number.favorites.max";
 
     private static final String MARK_FAVORITES = "favorites";
     
@@ -91,14 +110,14 @@ public class MyDashboardListFavoritesComponent extends MyDashboardComponent
         //research by filter on user guid and for favorites provider
         SubscriptionFilter sFilter = new SubscriptionFilter( );
         sFilter.setIdSubscriber( user.getName( ) );
-        sFilter.setSubscriptionProvider( FavoritesSubscriptionProviderService.getInstance( ).getProviderName( ) );
-        List<Subscription> listFavorites = SubscriptionService.getInstance( ).findByFilter( sFilter );  
+        sFilter.setSubscriptionProvider( _favoritesSubscriptionProvider.getProviderName( ) );
+        List<Subscription> listFavorites = _subscriptionService.findByFilter( sFilter );  
         //get favorites about those subscriptions
         List<Favorite> listFavoritesSuscribed = new ArrayList<>( );
         
         for ( Subscription sub : listFavorites )
         {
-            Favorite favorite = FavoriteService.getInstance( ).findByPrimaryKey( Integer.parseInt( sub.getIdSubscribedResource( ) ) );
+            Favorite favorite = _favoriteService.findByPrimaryKey( Integer.parseInt( sub.getIdSubscribedResource( ) ) );
             if ( favorite != null && ( PARAMETER_ALL.equals( request.getParameter( PARAMETER_CATEGORY_CODE ) ) 
             		|| ( favorite.getCategoryCode( ) != null 
             			&& favorite.getCategoryCode( ).equals( request.getParameter( PARAMETER_CATEGORY_CODE ) ) ) ) )
@@ -111,7 +130,7 @@ public class MyDashboardListFavoritesComponent extends MyDashboardComponent
         //Descending sort
         listFavoritesSuscribed.sort( Comparator.comparingInt( Favorite::getOrder ) );
         
-        int maxFavorite = AppPropertiesService.getPropertyInt( PROPERTY_NUMBER_OF_FAVORITES_MAX, 6 );
+        int maxFavorite = _nMaxFavorites;
         if ( listFavoritesSuscribed.size( ) > maxFavorite )
         {
             listFavoritesSuscribed = listFavoritesSuscribed.subList( 0, maxFavorite );

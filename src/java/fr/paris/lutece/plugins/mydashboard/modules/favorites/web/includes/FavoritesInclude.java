@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.Category;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.CategoryHome;
@@ -18,6 +18,7 @@ import fr.paris.lutece.portal.service.includes.PageInclude;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.util.AppLogService;
+import jakarta.enterprise.inject.spi.CDI;
 
 public class FavoritesInclude implements PageInclude
 {
@@ -34,10 +35,10 @@ public class FavoritesInclude implements PageInclude
             {
                 SubscriptionFilter sFilter = new SubscriptionFilter( );
                 sFilter.setIdSubscriber( user.getName( ) );
-                sFilter.setSubscriptionProvider( CategoriesSubscriptionProviderService.getInstance( ).getProviderName( ) );
-                List<Subscription> listCategories = SubscriptionService.getInstance( ).findByFilter( sFilter );
+                sFilter.setSubscriptionProvider( CDI.current( ).select( CategoriesSubscriptionProviderService.class ).get( ).getProviderName( ) );
+                List<Subscription> listCategories = CDI.current( ).select( SubscriptionService.class ).get( ).findByFilter( sFilter );
                 //get favorite categories about those subscriptions
-                List<Category> listCategoriesSuscribed = new ArrayList<Category>( );
+                List<Category> listCategoriesSuscribed = new ArrayList<>( );
                 for ( Subscription sub : listCategories )
                 {
                     try
@@ -51,7 +52,7 @@ public class FavoritesInclude implements PageInclude
                     }
                     catch ( NumberFormatException e )
                     {
-                        AppLogService.error( "Error with category id format for category with id: " + sub.getIdSubscribedResource( ), e );
+                        AppLogService.error( "Error with category id format for category with id: {}", sub.getIdSubscribedResource( ), e );
                     }
                 }
                 

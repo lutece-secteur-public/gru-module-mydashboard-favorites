@@ -33,7 +33,7 @@
  */
 package fr.paris.lutece.plugins.mydashboard.modules.favorites.util;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 public class UrlUtil
 {

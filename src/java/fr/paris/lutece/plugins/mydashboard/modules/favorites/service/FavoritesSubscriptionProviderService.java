@@ -38,26 +38,27 @@ import fr.paris.lutece.plugins.subscribe.service.ISubscriptionProviderService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import java.util.Locale;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.spi.CDI;
+
 /**
  *
  * @author closea
  */
+@ApplicationScoped
 public class FavoritesSubscriptionProviderService implements ISubscriptionProviderService {
     
     private static final String FAVORITES_PROVIDER_NAME = "FAVORITES_PROVIDER";
     
-    private static FavoritesSubscriptionProviderService _instance = null;
     
     /**
     * Get the instance of this service singleton
     * @return the singleton of this service
+    * @deprecated inject the bean
     */
+    @Deprecated( since = "2.0.0", forRemoval = true )
     public static FavoritesSubscriptionProviderService getInstance(  ){
-        if ( _instance == null ){
-            _instance = new FavoritesSubscriptionProviderService(  );
-            return _instance;
-        }
-        else return _instance;
+        return CDI.current( ).select( FavoritesSubscriptionProviderService.class ).get( );
     }
     
     

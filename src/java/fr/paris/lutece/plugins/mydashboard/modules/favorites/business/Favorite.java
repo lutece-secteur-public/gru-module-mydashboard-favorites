@@ -33,10 +33,10 @@
  */ 
 package fr.paris.lutece.plugins.mydashboard.modules.favorites.business;
 
-import javax.validation.constraints.*;
-import javax.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotEmpty;
 
-import org.hibernate.validator.constraints.*;
+
 import java.io.Serializable;
 
 /**
@@ -52,7 +52,8 @@ public class Favorite implements Serializable
     @NotEmpty( message = "#i18n{module.mydashboard.favorites.validation.favorite.Label.notEmpty}" )
     @Size( max = 255 , message = "#i18n{module.mydashboard.favorites.validation.favorite.Label.size}" ) 
     private String _strLabel;
-    @URL(message = "#i18n{portal.validation.message.url}")
+    // an absolute URL, as the @URL constraint of hibernate-validator (not in the v8 API) checked it
+    @Pattern( regexp = "^[a-zA-Z][a-zA-Z0-9+.-]*://\\S+$", message = "#i18n{portal.validation.message.url}" )
     @NotEmpty( message = "#i18n{module.mydashboard.favorites.validation.favorite.Url.notEmpty}" )
     @Size( max = 255 , message = "#i18n{module.mydashboard.favorites.validation.favorite.Url.size}" ) 
     private String _strUrl;

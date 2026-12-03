@@ -44,16 +44,22 @@ import fr.paris.lutece.util.ReferenceList;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
-import org.json.simple.JSONObject;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.spi.CDI;
+import jakarta.inject.Inject;
 
 /**
  *
  * @author alexandre
  */
+@ApplicationScoped
 public class FavoriteService {
     
     private static final String FAVORITES_PROVIDER_NAME = "FAVORITES_PROVIDER";
@@ -62,28 +68,26 @@ public class FavoriteService {
     private static final String JSON_LABEL = "label";
     private static final String JSON_URL = "url";
     
-    private  static FavoriteService _instance = null ;
+    @Inject
+    private SubscriptionService _subscriptionService;
     
-    private FavoriteService(  )
+
+    /**
+     * Constructor for CDI
+     */
+    FavoriteService(  )
     {
-        
-    };
+    }
     
     /**
      * Get the instance of this service singleton
      * @return the singleton of this service
+     * @deprecated inject {@link FavoriteService}
      */
+    @Deprecated( since = "2.0.0", forRemoval = true )
     public static FavoriteService getInstance( )
     {
-        if ( _instance == null )
-        {
-            _instance = new FavoriteService( );
-            return _instance ; 
-        }
-        else 
-        {
-            return _instance;
-        }
+        return CDI.current( ).select( FavoriteService.class ).get( );
     }
     
     /**
@@ -149,13 +153,15 @@ public class FavoriteService {
      */
     public void removeFavorite( int nIdFavorite )
     {
-        //Remove all the subscription to the favorite the user want to delete
+        //Remove all the subscription to the favorite the user want to delete (only this provider's: the table holds
+        //the subscriptions of every provider, categories included, whose resource ids may be the same)
         SubscriptionFilter filter = new SubscriptionFilter( );
         filter.setIdSubscribedResource( Integer.toString( nIdFavorite ) );
-        List<Subscription> listSubscription = SubscriptionService.getInstance( ).findByFilter( filter );
+        filter.setSubscriptionProvider( FAVORITES_PROVIDER_NAME );
+        List<Subscription> listSubscription = _subscriptionService.findByFilter( filter );
         for ( Subscription subscription : listSubscription )
         {
-            SubscriptionService.getInstance( ).removeSubscription( subscription, false );
+            _subscriptionService.removeSubscription( subscription, false );
         }
         //Remove the favorite 
         FavoriteHome.remove( nIdFavorite );
@@ -194,21 +200,20 @@ public class FavoriteService {
      * @param nbFavoriteToShow
      * @return json  {favorites:[{"order":1,"label":"test","url":"url"}],[{"order":2,"label":"test2","url":"url"}]}
      */
-    @SuppressWarnings( "unchecked" )
-    public JSONObject getLastFavoritesJson ( String strGuid, int nNbFavoriteToShow )
+    public Map<String, Object> getLastFavoritesJson ( String strGuid, int nNbFavoriteToShow )
     {
-        JSONObject jsonResponse = new JSONObject( );
+        Map<String, Object> jsonResponse = new LinkedHashMap<>( );
         
         SubscriptionFilter sFilter = new SubscriptionFilter( );
         sFilter.setIdSubscriber( strGuid );
         sFilter.setSubscriptionProvider( FAVORITES_PROVIDER_NAME );
                 
-        List<Subscription> listFavorites = SubscriptionService.getInstance( ).findByFilter( sFilter );
+        List<Subscription> listFavorites = _subscriptionService.findByFilter( sFilter );
         if( !listFavorites.isEmpty( ) )
         {
             listFavorites = listFavorites.stream( ).sorted( Comparator.comparing( Subscription::getOrder ) ).collect( Collectors.toList() );
             
-            List<JSONObject> jsonFavorites = new ArrayList<>();
+            List<Map<String, Object>> jsonFavorites = new ArrayList<>();
             for ( Subscription sub : listFavorites )
             {
             	//Stop if the maximum number of favorites is reached
@@ -216,9 +221,9 @@ public class FavoriteService {
                     break;
                 }
                 
-                Favorite favorite = FavoriteService.getInstance( ).findByPrimaryKey( Integer.parseInt( sub.getIdSubscribedResource( ) ) );
+                Favorite favorite = findByPrimaryKey( Integer.parseInt( sub.getIdSubscribedResource( ) ) );
                 if(favorite!=null) {
-                    JSONObject jsonFavorite = new JSONObject( );
+                    Map<String, Object> jsonFavorite = new LinkedHashMap<>( );
 
 	                jsonFavorite.put( JSON_ORDER, sub.getOrder( ) );
 	                jsonFavorite.put( JSON_LABEL, favorite.getLabel( ) );

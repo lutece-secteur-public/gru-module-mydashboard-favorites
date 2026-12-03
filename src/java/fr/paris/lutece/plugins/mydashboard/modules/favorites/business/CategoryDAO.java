@@ -39,10 +39,13 @@ import java.util.List;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.util.sql.DAOUtil;
 
+import jakarta.enterprise.context.ApplicationScoped;
+
 /**
  * This class provides Data Access methods for Category objects
  */
-public final class CategoryDAO implements ICategoryDAO
+@ApplicationScoped
+public class CategoryDAO implements ICategoryDAO
 {
     // Constants
     private static final String SQL_QUERY_NEW_PK = "SELECT max( id_category ) FROM mydashboard_favorites_category";

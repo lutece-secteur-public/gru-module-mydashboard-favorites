@@ -33,22 +33,26 @@
  */
 package fr.paris.lutece.plugins.mydashboard.modules.favorites.rest.rs;
 
-import java.util.List;
+import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.ws.rs.Consumes;
-import javax.ws.rs.DELETE;
-import javax.ws.rs.GET;
-import javax.ws.rs.HeaderParam;
-import javax.ws.rs.POST;
-import javax.ws.rs.Path;
-import javax.ws.rs.PathParam;
-import javax.ws.rs.Produces;
-import javax.ws.rs.core.Context;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
-import org.json.simple.JSONObject;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -59,12 +63,8 @@ import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.Favorite;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.business.FavoriteHome;
 import fr.paris.lutece.plugins.mydashboard.modules.favorites.service.FavoriteService;
 import fr.paris.lutece.plugins.rest.service.RestConstants;
-import fr.paris.lutece.plugins.subscribe.business.Subscription;
-import fr.paris.lutece.plugins.subscribe.business.SubscriptionFilter;
-import fr.paris.lutece.plugins.subscribe.service.SubscriptionService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
-import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.json.ErrorJsonResponse;
 import fr.paris.lutece.util.json.JsonResponse;
 import fr.paris.lutece.util.json.JsonUtil;
@@ -75,12 +75,19 @@ import fr.paris.lutece.util.json.JsonUtil;
  *
  */
 @Path( RestConstants.BASE_PATH + Constants.API_PATH )
+@ApplicationScoped
 public class FavoritesRest
 {
     //Properties
-    private static final String PROPERTY_NUMBER_OF_FAVORITES = "favorites.menu.numberOfFavorites.show";
+    @Inject
+    @ConfigProperty( name = "favorites.menu.numberOfFavorites.show", defaultValue = "4" )
+    private int _nNumberOfFavorites;
+
+    @Inject
+    private FavoriteService _favoriteService;
+
     
-    private static ObjectMapper _mapper;
+    private final ObjectMapper _mapper;
     
     public FavoritesRest( )
     {
@@ -103,7 +110,7 @@ public class FavoritesRest
         
         if( user != null )
         {         
-            JSONObject jsonResponse = FavoriteService.getInstance( ).getLastFavoritesJson( user.getName( ), AppPropertiesService.getPropertyInt( PROPERTY_NUMBER_OF_FAVORITES, 4 ));
+            Map<String, Object> jsonResponse = _favoriteService.getLastFavoritesJson( user.getName( ), _nNumberOfFavorites );
             
             return Response.ok( jsonResponse ).build( );
         }
@@ -132,7 +139,7 @@ public class FavoritesRest
     @Produces( MediaType.APPLICATION_JSON )
     public Response addFavorite( String strFavoriteJson, @HeaderParam( Constants.CONSTANT_X_API_KEY ) String strApiKey)
     {
-        if( Constants.PROPERTY_REST_API_KEY.equals( strApiKey ) )
+        if( isValidApiKey( strApiKey ) )
         {
             try
             {
@@ -140,7 +147,7 @@ public class FavoritesRest
                 
                 if ( favorite != null )
                 {
-                    FavoriteService.getInstance( ).create( favorite );
+                    _favoriteService.create( favorite );
                     
                     return Response.status( Response.Status.CREATED ).entity( JsonUtil.buildJsonResponse( new JsonResponse( favorite ) ) ).build( );
                 }
@@ -165,22 +172,14 @@ public class FavoritesRest
     @Produces( MediaType.APPLICATION_JSON )
     public Response removeFavorite( @PathParam( Constants.PARAMETER_ID ) Integer id, @HeaderParam( Constants.CONSTANT_X_API_KEY ) String strApiKey )
     {
-        if( Constants.PROPERTY_REST_API_KEY.equals( strApiKey ) )
+        if( isValidApiKey( strApiKey ) )
         {
-            Favorite favorite = FavoriteService.getInstance( ).findByPrimaryKey( id );
+            Favorite favorite = _favoriteService.findByPrimaryKey( id );
             
             if ( favorite != null )
             {
-                //Remove all the subscription to the favorite
-                SubscriptionFilter filter = new SubscriptionFilter( );
-                filter.setIdSubscribedResource( Integer.toString( id ) );
-                List<Subscription> listSubscription = SubscriptionService.getInstance( ).findByFilter( filter );
-                for ( Subscription subscription : listSubscription )
-                {
-                    SubscriptionService.getInstance( ).removeSubscription( subscription, false );
-                }
-                
-                FavoriteService.getInstance( ).removeFavorite( id );
+                // removeFavorite removes the subscriptions to the favorite too
+                _favoriteService.removeFavorite( id );
                 
                 return Response.status( Response.Status.OK ).build( );
             }
@@ -191,5 +190,17 @@ public class FavoritesRest
         return Response.status( Response.Status.UNAUTHORIZED )
                 .entity( JsonUtil.buildJsonResponse( new ErrorJsonResponse( Constants.API_KEY_ERROR ) ) )
                 .build( );
+    }
+
+    /**
+     * Checks the API key of a request (an empty key in the configuration accepts no request)
+     *
+     * @param strApiKey
+     *            the key of the request
+     * @return true when it is the configured key
+     */
+    private static boolean isValidApiKey( String strApiKey )
+    {
+        return StringUtils.isNotEmpty( Constants.PROPERTY_REST_API_KEY ) && Constants.PROPERTY_REST_API_KEY.equals( strApiKey );
     }
 }

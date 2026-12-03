@@ -35,7 +35,9 @@ package fr.paris.lutece.plugins.mydashboard.modules.favorites.service.provider;
 
 import java.util.List;
 
-import fr.paris.lutece.portal.service.spring.SpringContextService;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 import fr.paris.lutece.portal.service.util.AppException;
 
 /**
@@ -43,11 +45,12 @@ import fr.paris.lutece.portal.service.util.AppException;
  * DemandTypeService
  *
  */
+@ApplicationScoped
 public class DemandTypeService
 {
     
-    private IDemandTypeProvider _demandTypeProvider;
-    private static DemandTypeService _instance;
+    @Inject
+    private Instance<IDemandTypeProvider> _demandTypeProviders;
     
     // messages
     private static final String MSG_NO_DEMAND_TYPE_SERVICE = "No demand type service Available";
@@ -55,23 +58,13 @@ public class DemandTypeService
     /**
      * Private constuctor 
      */
-    private DemandTypeService( )
+    /**
+     * Constructor for CDI
+     */
+    DemandTypeService( )
     {
-        _demandTypeProvider = getDefaultServiceProvider( );
     }
     
-    /**
-     * Getter instance
-     * @return instance
-     */
-    public static DemandTypeService getInstance( )
-    {
-        if( _instance == null )
-        {
-            _instance = new DemandTypeService( );
-        }
-        return _instance;
-    }
     
     
     /**
@@ -82,7 +75,8 @@ public class DemandTypeService
      */
     public IDemandTypeProvider getDemandTypeServiceProvider( )
     {
-        return _demandTypeProvider;
+        // resolved on each call: the provider belongs to another plugin (myluteceuser-gu) that may be absent
+        return getDefaultServiceProvider( );
     }
     
     /**
@@ -93,7 +87,7 @@ public class DemandTypeService
      */
     public IDemandTypeProvider getDemandTypeServiceProvider( String strDemandTypeServiceProviderName )
     {
-        List<IDemandTypeProvider> demandTypeServiceProviderList = SpringContextService.getBeansOfType( IDemandTypeProvider.class );
+        List<IDemandTypeProvider> demandTypeServiceProviderList = _demandTypeProviders.stream( ).toList( );
 
         // search demand type service
         if ( !demandTypeServiceProviderList.isEmpty( ) )
@@ -118,7 +112,7 @@ public class DemandTypeService
      */
     private IDemandTypeProvider getDefaultServiceProvider( )
     {
-        List<IDemandTypeProvider> demandTypeServiceProviderList = SpringContextService.getBeansOfType( IDemandTypeProvider.class );
+        List<IDemandTypeProvider> demandTypeServiceProviderList = _demandTypeProviders.stream( ).toList( );
 
         // search default demand type service
         if ( !demandTypeServiceProviderList.isEmpty( ) )
