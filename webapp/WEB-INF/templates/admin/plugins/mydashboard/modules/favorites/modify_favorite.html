@@ -26,11 +26,12 @@
 						<#if favorite?? && favorite.pictogramme?has_content>
 						<div id="img-picto" class="text-center pt-3" style="height: 120px; width: 120px; background-color: #f6f7fd">
 							<img style="height: 85px;" src="image?id=${(favorite.pictogramme)!}&resource_type=public_image_resource"></img>
-							<button class="btn btn-sm btn-danger" id="delete" title="Supprimer">
+							<button type="button" class="btn btn-sm btn-danger" id="delete" title="#i18n{module.mydashboard.favorites.modify_favorite.buttonDeletePictogramme}">
 								<i class="ti ti-trash me-1 me-1" aria-hidden="true"></i>
-								<span class="d-none">Supprimer</span>
+								<span class="d-none">#i18n{module.mydashboard.favorites.modify_favorite.buttonDeletePictogramme}</span>
 							</button>
 						</div>
+						<div id="picto-error" class="alert alert-danger d-none" role="alert">#i18n{module.mydashboard.favorites.modify_favorite.errorDeletePictogramme}</div>
 						</#if>
 					</@formGroup>
 					<@formGroup labelFor='categoryCode' labelKey='#i18n{module.mydashboard.favorites.modify_favorite.labelCategoryCode}' helpKey='#i18n{module.mydashboard.favorites.modify_favorite.labelCategoryCode.help}'>
@@ -53,8 +54,20 @@ $(function(){
 			dataType : 'html'
 		} );
 		
-		request.done( function ( content ) { 
-			$( '#img-picto' ).remove();
+		request.done( function ( content ) {
+			if ( content.indexOf( '"status":"success"' ) !== -1 )
+			{
+				$( '#picto-error' ).remove();
+				$( '#img-picto' ).remove();
+			}
+			else
+			{
+				$( '#picto-error' ).removeClass( 'd-none' );
+			}
+		} );
+
+		request.fail( function ( ) {
+			$( '#picto-error' ).removeClass( 'd-none' );
 		} );
 	});
 });
