@@ -209,7 +209,7 @@ public class FavoriteJspBean extends ManageFavoritesJspBean
 
         FileItem fileParameterBinaryValue = multipartRequest.getFile( "pictogramme" );
         FileImagePublicService.init( );
-        if( fileParameterBinaryValue.getSize( ) > 0 )
+        if( fileParameterBinaryValue != null && fileParameterBinaryValue.getSize( ) > 0 )
         {
             _favorite.setPictogramme( FileImagePublicService.getInstance( ).addImageResource( fileParameterBinaryValue ));
         }
@@ -316,13 +316,13 @@ public class FavoriteJspBean extends ManageFavoritesJspBean
         
         //Update File
         FileImagePublicService.init( );
-        if( StringUtils.isEmpty( _favorite.getPictogramme( ) ) 
+        if( !StringUtils.isNumeric( _favorite.getPictogramme( ) )
                 || FileImagePublicService.getInstance( ).getImageResource( Integer.parseInt( _favorite.getPictogramme( ) ) ) == null  )
         {
             MultipartHttpServletRequest multipartRequest = (MultipartHttpServletRequest) request;   
             FileItem fileParameterBinaryValue = multipartRequest.getFile( "pictogramme" );
             
-            if( fileParameterBinaryValue.getSize( ) > 0 )
+            if( fileParameterBinaryValue != null && fileParameterBinaryValue.getSize( ) > 0 )
             {
                 _favorite.setPictogramme( FileImagePublicService.getInstance( ).addImageResource( fileParameterBinaryValue ) );
             }
